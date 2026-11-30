@@ -11,6 +11,9 @@ Check what you run with `./cnpgd-forge.sh --version`.
 
 ## [Unreleased]
 
+- Install: repository is now public; `install.sh` downloads with short timeouts and falls
+  back to `git clone`. README updated with the one-line install.
+- Docs: added `docs/sample-results.md` (sanitized sample outputs) and linked it from the README.
 - ROSA: validation on a live ROSA account is in progress. Results and any fixes
   will be listed here.
 

@@ -1,27 +1,31 @@
 #!/usr/bin/env sh
 # Installs cnpgd-forge into ~/.local/bin (no sudo needed).
-# This repository is private, so it is fetched with git using YOUR GitHub login
-# (gh auth login, or an SSH key / credential helper that can read the repo).
 #
-#   git clone https://github.com/erswapnil/cnpgd-forge.git && sh cnpgd-forge/install.sh
+#   curl -sSfL https://github.com/erswapnil/cnpgd-forge/raw/main/install.sh | sh
 #
-# Optional: CNPGD_FORGE_REF=v1.0.0 sh install.sh   (install a specific version)
+# Optional:
+#   CNPGD_FORGE_REF=v1.0.0   install a specific tag instead of main
+#   CNPGD_FORGE_DIR=/path    install somewhere other than ~/.local/bin
+#
+# Some corporate proxies silently stall raw.githubusercontent.com, so the download
+# has short timeouts and falls back to `git clone`, which stays on github.com.
 set -eu
 
-REPO="${CNPGD_FORGE_REPO:-https://github.com/erswapnil/cnpgd-forge.git}"
-REF="${CNPGD_FORGE_REF:-}"
+REPO_SLUG="erswapnil/cnpgd-forge"
+REF="${CNPGD_FORGE_REF:-main}"
 DEST="${CNPGD_FORGE_DIR:-$HOME/.local/bin}"
 
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 here="$(cd "$(dirname "$0")" 2>/dev/null && pwd || true)"
+
 if [ -n "$here" ] && [ -f "$here/cnpgd-forge.sh" ]; then
-  src="$here/cnpgd-forge.sh"
+  src="$here/cnpgd-forge.sh"                       # run from a clone
+elif curl --connect-timeout 10 --max-time 30 -sSfL \
+       -o "$tmp/cnpgd-forge.sh" "https://raw.githubusercontent.com/$REPO_SLUG/$REF/cnpgd-forge.sh" 2>/dev/null; then
+  src="$tmp/cnpgd-forge.sh"
 else
-  tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
-  if [ -n "$REF" ]; then
-    git clone --depth 1 --quiet --branch "$REF" "$REPO" "$tmp/repo"
-  else
-    git clone --depth 1 --quiet "$REPO" "$tmp/repo"
-  fi
+  echo "Direct download failed or timed out; trying git clone..."
+  git clone --depth 1 --quiet --branch "$REF" "https://github.com/$REPO_SLUG.git" "$tmp/repo"
   src="$tmp/repo/cnpgd-forge.sh"
 fi
 

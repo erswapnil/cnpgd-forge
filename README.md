@@ -69,10 +69,33 @@ Full list, tool by tool, including AWS permissions and per-platform limits:
 Docker, EC2 and CRC runs are recorded in [docs/testing.md](docs/testing.md).
 ROSA and PGD4K are still to be tested; results will be added there.
 
+**Sample output:** healthy cluster status, backups and the review screen are in
+[docs/sample-results.md](docs/sample-results.md). Example of a healthy cluster:
+
+```
+$ kubectl cnp status my-cluster -n default
+Status:                  Cluster in healthy state
+Instances:               3
+Ready instances:         3
+Working WAL archiving:          OK
+```
+
 ## Install
 
-This is a **private** repository, so use your GitHub login (the GitHub CLI,
-an SSH key, or a credential helper that can read the repo).
+One line (macOS and Linux, no `sudo`; installs to `~/.local/bin` and adds nothing else):
+
+```sh
+curl -sSfL https://github.com/erswapnil/cnpgd-forge/raw/main/install.sh | sh
+cnpgd-forge --version
+```
+
+Install an exact version:
+
+```sh
+curl -sSfL https://github.com/erswapnil/cnpgd-forge/raw/main/install.sh | CNPGD_FORGE_REF=v1.0.0 sh
+```
+
+Or clone and run it in place:
 
 ```sh
 git clone https://github.com/erswapnil/cnpgd-forge.git
@@ -80,25 +103,16 @@ cd cnpgd-forge
 ./cnpgd-forge.sh --version
 ```
 
-To put it on your PATH (no `sudo`, installs to `~/.local/bin`):
+Or download a release asset and verify it:
 
 ```sh
-sh install.sh
-```
-
-Install an exact version:
-
-```sh
-git clone --branch v1.0.0 --depth 1 https://github.com/erswapnil/cnpgd-forge.git
-```
-
-Or download a release asset with the GitHub CLI:
-
-```sh
-gh release download v1.0.0 --repo erswapnil/cnpgd-forge --pattern 'cnpgd-forge.sh*'
+curl -sSfLO https://github.com/erswapnil/cnpgd-forge/releases/download/v1.0.0/cnpgd-forge.sh
+curl -sSfLO https://github.com/erswapnil/cnpgd-forge/releases/download/v1.0.0/cnpgd-forge.sh.sha256
 shasum -a 256 -c cnpgd-forge.sh.sha256
 chmod +x cnpgd-forge.sh
 ```
+
+If `curl` stalls on a corporate proxy, use the `git clone` option instead.
 
 ## Usage
 
