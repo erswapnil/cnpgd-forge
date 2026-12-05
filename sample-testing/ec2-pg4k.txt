@@ -1,0 +1,519 @@
+
+++++++++++++++++++++++++++++++++++ EC2 Dry Run: ++++++++++++++++++++++++++++++++++
+
+$ bash cnpgd-forge.sh --dry-run
+== Checking prerequisites ==
+Working directory: /tmp/edb-installer.XXXXXX
+
+==================================================================
+ Step 1: EDB Repos 2.0 token
+==================================================================
+Get a token at: https://www.enterprisedb.com/repos/getting_started/get_your_token/
+
+Which token do you have?
+  1] Company token (normally has access to every EDB repository)
+  2] Individual token (access depends on your own subscription)
+ 
+Paste your EDB Repos 2.0 token (input is hidden): ********************************
+Token received: <token-masked>  (32 characters, company)
+
+Checking which repositories this token can access (one by one, this can take a minute)...
+
+  REPOSITORY                                     ACCESS
+  ---------------------------------------------- -----------
+  PG4K operator                                  accessible
+      k8s/edb-postgres-for-cloudnativepg
+  PGD4K operator                                 accessible
+      k8s/edb-postgres-for-cloudnativepg-global-cluster
+  EDB Postgres Advanced Server (EPAS)            accessible
+      k8s/edb-postgres-advanced
+  EDB Postgres Advanced Server (EPAS) for PGD    accessible
+      k8s/edb-postgres-advanced-pgd
+  PostgreSQL (EDB build)                         accessible
+      k8s/postgresql
+  PostgreSQL (EDB build) for PGD                 accessible
+      k8s/postgresql-pgd
+  EDB Postgres Extended Server (PGE)             accessible
+      k8s/edb-postgres-extended
+  EDB Postgres Extended Server (PGE) for PGD     accessible
+      k8s/edb-postgres-extended-pgd
+  CloudNativePG operator (community)             accessible
+  PostgreSQL (community operand)                 accessible
+
+This token can access 10 of 10 repositories (public community repos are always reachable).
+
+==================================================================
+ Step 2: target platform
+==================================================================
+
+Where should this be installed?
+  1] Docker (Kubernetes)
+  2] EC2 (Kubernetes)
+  3] OpenShift (CRC)
+  4] OpenShift (ROSA)
+Enter choice (1-4): 2
+
+EC2 (Kubernetes): RHEL nodes will be created in the AWS region you choose and a
+kubeadm cluster (1 control-plane + N workers) is built on them.
+
+Which AWS region?
+  1] eu-west-2 (London) (default)
+  2] Another region (customer's region)
+Enter choice (1-2) [1]: 1
+Region: eu-west-2 (London)
+
+Enter your AWS credentials for eu-west-2 (London) (pasted text shows as *).
+AWS access key ID: ********************
+  Access key ID received:     ASIA****************
+AWS secret access key: ****************************************
+  Secret access key received: ************************  (40 characters)
+AWS session token (leave empty for long-term IAM user keys): ****************************************
+  Session token received:     <session-token-masked>  (1060 characters)
+Verifying credentials with AWS STS...
+Login OK -- account <account-id> as arn:aws:sts::<account-id>:assumed-role/<role>/<session>
+Name prefix for the EC2 nodes [edb-k8s-<user>]: 
+
+Looking up available RHEL images in eu-west-2 ...
+
+Which RHEL version do you want to use?
+  1] RHEL 10.2   (ami-01b75f447d21ad473, built 2026-09-10)
+  2] RHEL 10.1   (ami-08d37de35f22cd2ec, built 2026-05-13)
+  3] RHEL 10.0   (ami-075260440c8d185f4, built 2026-09-22)
+  4] RHEL 9.8   (ami-0e94fe230ad987e5a, built 2026-09-10)
+  5] RHEL 9.7   (ami-0a004d51dd2cb6939, built 2026-05-13)
+  6] RHEL 9.6   (ami-014b05aefdcfe9d85, built 2026-09-22)
+  7] RHEL 9.5   (ami-0e6510cc6abb81a9b, built 2025-05-01)
+  8] RHEL 9.4   (ami-086ec2b68352e6ee4, built 2026-05-27)
+Enter choice (1-8): 8
+Selected: RHEL 9.4 (ami-086ec2b68352e6ee4)
+
+Which instance type should the nodes use?
+  1] t2.small   (1 vCPU, 2 GiB RAM)
+  2] t2.medium   (2 vCPU, 4 GiB RAM)
+  3] t2.large   (2 vCPU, 8 GiB RAM)
+  4] t3.medium   (2 vCPU, 4 GiB RAM)
+  5] t3.large   (2 vCPU, 8 GiB RAM)
+  6] t3.xlarge   (4 vCPU, 16 GiB RAM)
+  7] m5.large   (2 vCPU, 8 GiB RAM)
+  8] m5.xlarge   (4 vCPU, 16 GiB RAM)
+  9] Other (type an instance type)
+Enter choice (1-9): 2
+Selected instance type: t2.medium (2 vCPU, 4096 MiB)
+
+Detecting this machine's public IP (used to allow SSH / kubectl access only from here)...
+Your public IP: <public-ip>
+
+Allow SSH (22) and the Kubernetes API (6443) from:
+  1] <public-ip>/32 (this machine only)
+  2] A different CIDR (I'll type it)
+Enter choice (1-2): 1
+
+Key pair for logging in to the nodes:
+  1] Create a new key pair (saved to ~/.ssh)
+  2] Use an existing key pair in eu-west-2
+Enter choice (1-2): 2
+
+Existing key pairs in eu-west-2:
+  1] <key pair>
+  :
+  N] <your key pair>
+ 
+Enter choice (1-163): 87
+Exact path to the private key file (e.g. ~/.ssh/xxxxx.pem): ~/<your-key>.pem
+
+How many worker nodes do you want?
+  1] 1 worker node (default)
+  2] 2 worker nodes
+  3] 3 worker nodes
+  4] 4 worker nodes
+  5] 5 worker nodes
+  6] 6 worker nodes
+  7] 7 worker nodes
+Enter choice (1-7) [1]: 3
+
+Security group for the nodes (VPC vpc-xxxxxxxx):
+  1] Create a new security group (edb-k8s-<user>-sg)
+  2] Select an existing security group
+Enter choice (1-2): 2
+
+Existing security groups:
+  1] sg-xxxxxxxxxxxxxxxxx  launch-wizard-40  - launch-wizard-40
+  2] sg-xxxxxxxxxxxxxxxxx  launch-wizard-3  - launch-wizard-3
+  :
+  N] sg-xxxxxxxxxxxxxxxxx  <your security group>  - Allow ssh
+  
+Enter choice (1-268): 244
+
+Using an existing security group: logging in to the nodes needs the private key.
+Current key file: ~/<your-key>.pem  (key pair '<your-key>')
+
+Which private key file should be used to SSH in?
+  1] Use ~/<your-key>.pem (default)
+  2] Give a different path (exact path to xxxxx.pem)
+Enter choice (1-2) [1]: 1
+
+The nodes need SSH (22) + API (6443) from <public-ip>/32, and all traffic between members of the group. Add these rules to sg-xxxxxxxxxxxxxxxxx?
+  1] Yes, add the missing rules (default)
+  2] No, they're already allowed
+Enter choice (1-2) [1]: 1
+
+Configure storage -- root volume size per node:
+  1] 10 GB  (minimum; tight for Kubernetes + container images)
+  2] 20 GB (default)
+  3] 30 GB
+  4] 50 GB
+  5] 100 GB
+  6] Custom size
+Enter choice (1-6) [2]: 2
+
+Tags -- which office-hours (timezone) tag should be added to every instance?
+  1] india-office-hours
+  2] aus-office-hours
+  3] emea-office-hours
+Enter choice (1-3): 1
+Owner email for the OWNER tag (e.g. <user>@example.com): <user>@example.com
+
+Kubernetes version for the nodes: v1.37.x
+
+==================================================================
+ Step 3: operator
+==================================================================
+
+Which operator do you want to install?
+  1] EDB Postgres® AI for CloudNativePG™ Cluster (PG4K)
+  2] CloudNativePG™ (CNPG)
+  3] EDB Postgres® AI for CloudNativePG™ Global Cluster (PGD4K)
+Enter choice (1-3): 1
+
+Fetching available versions for pg4k ...
+
+Available pg4k versions:
+  1] 1.30.1
+  2] 1.30.0
+  3] 1.29.3
+  4] 1.29.2
+  5] 1.29.1
+  6] 1.29.0
+  7] 1.28.5
+  8] 1.28.4
+  9] 1.28.3
+  10] 1.28.2
+  11] 1.28.1
+  12] 1.28.0
+  13] 1.27.4
+  14] 1.27.3
+  15] 1.27.2
+  16] 1.27.1
+  17] 1.27.0
+  18] 1.26.3
+  19] 1.26.2
+  20] 1.26.1
+  21] 1.26.0
+  22] 1.25.9
+  23] 1.25.8
+  24] 1.25.7
+  25] 1.25.6
+  26] 1.25.5
+  27] 1.25.4
+  28] 1.25.3
+  29] 1.25.2
+  30] 1.25.1
+  31] 1.25.0
+  32] 1.22.8
+  33] 1.22.2
+  34] Enter a version/tag manually
+Enter choice (1-34): 1
+Selected operator version: 1.30.1
+
+==================================================================
+ Step 4: database / operand
+==================================================================
+
+Which Postgres flavor do you want to run in the cluster?
+  1] EDB Postgres® Advanced Server (EPAS)
+  2] Postgres (community)
+  3] EDB Postgres® Extended Server (PGE)
+Enter choice (1-3): 1
+
+Fetching available versions for epas ...
+
+Available major versions:
+  1] 18
+  2] 17
+  3] 16
+  4] 15
+  5] 14
+  6] Enter a version/tag manually
+Enter choice (1-6): 1
+
+Available 18.x tags:
+  1] 18.6-vector-ubi9
+  2] 18.6-vector-ubi8
+  3] 18.6-standard-ubi9
+  4] 18.6-standard-ubi8
+  5] 18.6-postgis36-ubi9
+  6] 18.6-postgis36-ubi8
+  7] 18.6-minimal-ubi9
+  8] 18.6-minimal-ubi8
+  9] 18.6
+  10] 18.4-vector-ubi9
+  11] 18.4-vector-ubi8
+  12] 18.4-standard-ubi9
+  13] 18.4-standard-ubi8
+  14] 18.4-postgis-ubi9
+  15] 18.4-postgis-ubi8
+  16] 18.4-postgis36-ubi9
+  17] 18.4-postgis36-ubi8
+  18] 18.4-minimal-ubi9
+  19] 18.4-minimal-ubi8
+  20] 18.4
+  21] 18.3-vector-ubi9
+  22] 18.3-vector-ubi8
+  23] 18.3-standard-ubi9
+  24] 18.3-standard-ubi8
+  25] 18.3-postgis-ubi9
+  26] 18.3-postgis-ubi8
+  27] 18.3-minimal-ubi9
+  28] 18.3-minimal-ubi8
+  29] 18.3
+  30] 18.1-standard-ubi9
+  31] 18.1-standard-ubi8
+  32] 18.1-postgis-ubi9
+  33] 18.1-postgis-ubi8
+  34] 18.1-minimal-ubi9
+  35] 18.1-minimal-ubi8
+  36] 18.1
+  37] 18-vector-ubi9
+  38] 18-vector-ubi8
+  39] 18-standard-ubi9-no-oci
+  40] 18-standard-ubi9
+  41] Enter a version/tag manually
+Enter choice (1-41): 1
+Selected operand image: docker.enterprisedb.com/k8s/edb-postgres-advanced:18.6-vector-ubi9
+
+==================================================================
+ Step 5: operator namespace
+==================================================================
+By default, pg4k installs into its documented namespace: postgresql-operator-system
+
+Install the operator into...
+  1] postgresql-operator-system (documented default)
+  2] a specific namespace of my choosing
+Enter choice (1-2): 1
+
+==================================================================
+ Step 6: cluster details
+==================================================================
+Name for the new cluster [my-cluster]: 
+Number of instances/pods [3]: 3
+Namespace for the cluster [default]: 
+
+==================================================================
+ Step 7: backup configuration
+==================================================================
+
+Configure backups for this cluster?
+  1] Yes
+  2] No
+Enter choice (1-2): 1
+
+Backup method
+  1] barmanObjectStore (built-in, in-tree)
+  2] Barman Cloud Plugin (https://cloudnative-pg.io/plugin-barman-cloud/)
+Enter choice (1-2): 2
+Destination bucket/path (e.g. s3://my-bucket/path): s3://<your-bucket>/<prefix>/
+
+How should this get AWS credentials for S3?
+  1] Use the AWS credentials I already entered for EC2
+  2] Use my local AWS CLI's default credentials
+  3] Enter Access Key / Secret Key manually
+Enter choice (1-3): 3
+AWS ACCESS_KEY_ID: ********************
+  Received: AKIA****************
+AWS ACCESS_SECRET_KEY: ****************************************
+  Received: ************************
+Name for the credentials secret [aws-creds]: 
+Backups for 'my-cluster' will be stored under: s3://<your-bucket>/<prefix>/my-cluster
+
+Verifying S3 access (ListObjectsV2) with the provided credentials...
+S3 access check passed -- these credentials can list '<your-bucket>'.
+
+==================================================================
+ Step 8: kubectl plugin to manage the cluster
+==================================================================
+
+Install the kubectl-cnp plugin to manage the cluster?
+  1] Yes
+  2] No
+Enter choice (1-2): 1
+
+==================================================================
+ Review
+==================================================================
+Token:              company  (<token-masked>)
+Platform:           EC2 (Kubernetes)
+  Region:           eu-west-2 (London), AWS account <account-id>
+  Nodes:            1 control-plane + 3 worker(s)  = 4 x t2.medium
+  OS image:         RHEL 9.4 (ami-086ec2b68352e6ee4)
+  Root volume:      20 GB gp3 per node
+  Key pair:         <your-key> (existing) -> ~/<your-key>.pem
+  Security group:   existing sg-xxxxxxxxxxxxxxxxx  <your security group>  - Allow ssh (add rules: yes)
+  SSH/API allowed:  <public-ip>/32
+  Tags:             india-office-hours = true
+                    OWNER = <user>@example.com
+                    UserName = <user>.<user>
+  Node name prefix: edb-k8s-<user>
+  Kubernetes:       v1.37.x via kubeadm (+ containerd, docker, kubectl, helm)
+Operator:           EDB Postgres® AI for CloudNativePG™ Cluster (PG4K)
+                    version 1.30.1 -> namespace postgresql-operator-system
+Operand:            docker.enterprisedb.com/k8s/edb-postgres-advanced:18.6-vector-ubi9
+Cluster:            my-cluster x3 in namespace default
+Backups:            plugin -> s3://<your-bucket>/<prefix>/my-cluster
+
+(--dry-run: nothing has been created or changed so far.)
+
+What would you like to do?
+  1] Yes, set it up now with these settings
+  2] Change a setting
+  3] Quit (nothing will be created)
+Enter choice (1-3): 
+
+
+==========================
+
+++++++++++++++++++++++++++++++ If you select 1: ++++++++++++++++++++++++++++++++++++++++++++++++++
+
+
+What would you like to do?
+  1] Yes, set it up now with these settings
+  2] Change a setting
+  3] Quit (nothing will be created)
+Enter choice (1-3): 1
+
+==================================================================
+ Provisioning: EC2 (Kubernetes) in eu-west-2
+==================================================================
+Adding rules to sg-xxxxxxxxxxxxxxxxx: SSH + Kubernetes API from <public-ip>/32, all traffic within the group...
+Launching the control-plane node...
+  edb-k8s-<user>-cp -> i-xxxxxxxxxxxxxxxxx
+  edb-k8s-<user>-worker-1 -> i-xxxxxxxxxxxxxxxxx
+
+
++++++++++++++++++++++++++++++++++++++ If you select 2: +++++++++++++++++++++++++++++++++++++++++++++
+
+What would you like to do?
+  1] Yes, set it up now with these settings
+  2] Change a setting
+  3] Quit (nothing will be created)
+Enter choice (1-3): 2
+
+Which setting do you want to change?
+  1] EDB token
+  2] AWS region (also re-asks RHEL image, instance type, key pair, security group)
+  3] AWS credentials
+  4] RHEL version
+  5] Instance type
+  6] Number of worker nodes
+  7] Root volume size
+  8] Key pair and allowed IP (also re-asks security group)
+  9] Security group
+  10] Office-hours (timezone) tag
+  11] OWNER tag (email)
+  12] Node name prefix
+  13] Operator (also re-asks its version)
+  14] Operator version only
+  15] Database flavor (also re-asks its version)
+  16] Database version only
+  17] Operator namespace
+  18] Cluster name
+  19] Number of instances
+  20] Cluster namespace
+  21] Backup configuration
+  22] kubectl plugin (yes/no)
+  23] Back (change nothing)
+Enter choice (1-23): 5
+
+Which instance type should the nodes use?
+  1] t2.small   (1 vCPU, 2 GiB RAM)
+  2] t2.medium  (2 vCPU, 4 GiB RAM)
+  3] t3.large   (2 vCPU, 8 GiB RAM)
+  4] Other (type an instance type)
+Enter choice (1-4): 3
+Selected instance type: t3.large (2 vCPU, 8192 MiB)
+
+
+
+
+
+
+
+
++++++++++++++++++++++++++++++++++++++ Results after installation +++++++++++++++++++++++++++++++++++
+
+
+$ kubectl cnp status my-cluster -n default
+Cluster Summary
+Name                     default/my-cluster
+System ID:               7694232516600270866
+PostgreSQL Image:        docker.enterprisedb.com/k8s/edb-postgres-advanced:18.6-vector-ubi9
+Primary instance:        my-cluster-1
+Primary promotion time:  2026-10-08 09:52:06 +0000 UTC (8m46s)
+Status:                  Cluster in healthy state 
+Instances:               3
+Ready instances:         3
+Size:                    185M
+Current Write LSN:       0/9000060 (Timeline: 1 - WAL File: 000000010000000000000009)
+
+Continuous Backup status (Barman Cloud Plugin)
+ObjectStore / Server name:      my-cluster-store/my-cluster
+First Point of Recoverability:  2026-10-08 15:28:27 IST
+Last Successful Backup:         2026-10-08 15:29:17 IST
+Last Failed Backup:             -
+Working WAL archiving:          OK
+WALs waiting to be archived:    0
+Last Archived WAL:              000000010000000000000008   @   2026-10-08T09:58:51.720555Z
+Last Failed WAL:                -
+
+Streaming Replication status
+Replication Slots Enabled
+Name          Sent LSN   Write LSN  Flush LSN  Replay LSN  Write Lag  Flush Lag  Replay Lag  State      Sync State  Sync Priority  Replication Slot
+----          --------   ---------  ---------  ----------  ---------  ---------  ----------  -----      ----------  -------------  ----------------
+my-cluster-2  0/9000060  0/9000060  0/9000060  0/9000060   00:00:00   00:00:00   00:00:00    streaming  async       0              active
+my-cluster-3  0/9000060  0/9000060  0/9000060  0/9000060   00:00:00   00:00:00   00:00:00    streaming  async       0              active
+
+Instances status
+Name          Current LSN  Replication role  Status  QoS         Manager Version  Node
+----          -----------  ----------------  ------  ---         ---------------  ----
+my-cluster-1  0/9000060    Primary           OK      BestEffort  1.28.5           ip-172-31-11-230.eu-west-2.compute.internal
+my-cluster-2  0/9000060    Standby (async)   OK      BestEffort  1.28.5           ip-172-31-8-170.eu-west-2.compute.internal
+my-cluster-3  0/9000060    Standby (async)   OK      BestEffort  1.28.5           ip-172-31-9-17.eu-west-2.compute.internal
+
+Plugins status
+Name                            Version  Status  Reported Operator Capabilities
+----                            -------  ------  ------------------------------
+barman-cloud.cloudnative-pg.io  0.15.1   N/A     Reconciler Hooks, Lifecycle Service, TYPE_INSTANCE_SIDECAR_INJECTION
+
+$ 
+$ 
+$ kubectl cnp backup my-cluster -n default --method=plugin --plugin-name=barman-cloud.cloudnative-pg.io
+backup/my-cluster-20261008100101 created
+$ kubectl get backup -n default
+NAME                        AGE     CLUSTER      METHOD   PHASE       ERROR
+my-cluster-20261008095914   113s    my-cluster   plugin   completed   
+my-cluster-20261008100101   7s      my-cluster   plugin   started     
+my-cluster-backup-1         2m45s   my-cluster   plugin   completed   
+$ 
+
+
+
+
+
+
+
+
+
+
+
+
+
+

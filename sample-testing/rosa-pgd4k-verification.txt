@@ -1,0 +1,67 @@
+# Checks run after the ROSA PGD4K install (release build, 2026-12-05).
+# The PG4K cluster `epas` from the previous test was still running in the same project.
+
+$ oc get deployment -n pgd-operator-system pgd-operator-controller-manager
+NAME                              READY   UP-TO-DATE   AVAILABLE   AGE
+pgd-operator-controller-manager   2/2     2            2           8m42s
+
+# While the nodes join (they come up one after another, about 2 minutes apart):
+$ oc get pgdgroups -n postgres-cluster
+NAME    DATA INSTANCES   WITNESS INSTANCES   PHASE                                      AGE
+pgd4k   1                0                   PGDGroup - Waiting for nodes to be ready   94s
+
+# About 8 minutes after the setup:
+$ oc get pgdgroups -n postgres-cluster
+NAME    DATA INSTANCES   WITNESS INSTANCES   PHASE                AGE
+pgd4k   3                0                   PGDGroup - Healthy   8m37s
+
+$ oc get cluster -n postgres-cluster
+NAME      AGE     INSTANCES   READY   STATUS                     PRIMARY
+epas      26m     3           3       Cluster in healthy state   epas-1
+pgd4k-1   8m52s   1           1       Cluster in healthy state   pgd4k-1-1
+pgd4k-2   6m30s   1           1       Cluster in healthy state   pgd4k-2-1
+pgd4k-3   6m23s   1           1       Cluster in healthy state   pgd4k-3-1
+
+$ oc get pods -n postgres-cluster
+NAME        READY   STATUS    RESTARTS   AGE
+epas-1      1/1     Running   0          26m
+epas-2      1/1     Running   0          25m
+epas-3      1/1     Running   0          24m
+pgd4k-1-1   1/1     Running   0          6m57s
+pgd4k-2-1   1/1     Running   0          4m46s
+pgd4k-3-1   1/1     Running   0          2m16s
+
+$ oc describe pgdgroup pgd4k -n postgres-cluster      (trimmed)
+  Image Name:     docker.enterprisedb.com/k8s/edb-postgres-advanced-pgd:18.7-pgd651-expanded-ubi9
+  Instances:      3
+Status:
+  PGD:
+    Extension Version:  6.5.1
+    Raft Consensus Last Changed Message:    the raft leader is "pgd4k-1"
+    Raft Consensus Last Changed Status:     OK
+    Routing Status:                         current
+    Write Lead Last Detected:               pgd4k-1
+  Conditions:
+    Message:  PGDGroup is ready                                                  Type: Ready
+    Message:  the raft of group "world" has a settled leader and every voter answering   Type: GlobalRaftHealthy
+    Message:  the raft of group "pgd4k" has a settled leader and every voter answering   Type: LocalRaftHealthy
+  Nodes:
+    pgd4k-1  data  ACTIVE / ACTIVE
+    pgd4k-2  data  ACTIVE / ACTIVE
+    pgd4k-3  data  ACTIVE / ACTIVE
+  Phase:  PGDGroup - Healthy
+
+# Replication check: write on node 1, read on node 3.
+# (oc exec ... psql over the local socket fails on OpenShift with "Peer authentication failed"
+#  because the pod runs as a random UID; connect over TCP with the app password instead.)
+$ oc exec -n postgres-cluster pgd4k-1-1 -c postgres -- env PGPASSWORD=<app password> \
+    psql -h localhost -U app -d app -c "create table t(i int primary key); insert into t values (1);"
+CREATE TABLE
+INSERT 0 1
+
+$ oc exec -n postgres-cluster pgd4k-3-1 -c postgres -- env PGPASSWORD=<app password> \
+    psql -h localhost -U app -d app -c "select * from t;"
+ i
+---
+ 1
+(1 row)

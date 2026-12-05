@@ -268,7 +268,7 @@ Use a normal project for the cluster, not `default`; see
 
 ## ROSA and PGD4K
 
-Both were run on an existing ROSA HCP cluster with script 1.1.0 (2026-12-05).
+Both were run on an existing ROSA HCP cluster with script 1.0.0 (2026-12-05).
 
 PG4K, installed through OperatorHub, three instances spread over three nodes:
 

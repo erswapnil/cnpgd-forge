@@ -1,0 +1,49 @@
+# Checks run after the ROSA PG4K install (release build, 2026-12-05).
+# Node names, account details and the S3 location are redacted.
+
+$ oc get deployment -n openshift-operators postgresql-operator-controller-manager
+NAME                                     READY   UP-TO-DATE   AVAILABLE   AGE
+postgresql-operator-controller-manager   1/1     1            1           4m6s
+
+$ oc get cluster epas -n postgres-cluster
+NAME   AGE    INSTANCES   READY   STATUS                     PRIMARY
+epas   4m5s   3           3       Cluster in healthy state   epas-1
+
+$ oc get pods -n postgres-cluster -L role -o wide
+NAME     READY   STATUS    RESTARTS   AGE     IP            NODE                              ROLE
+epas-1   1/1     Running   0          3m44s   10.131.0.15   ip-10-x-x-x.<region>.compute...   primary
+epas-2   1/1     Running   0          2m44s   10.130.0.11   ip-10-x-x-x.<region>.compute...   replica
+epas-3   1/1     Running   0          119s    10.129.0.67   ip-10-x-x-x.<region>.compute...   replica
+# each pod runs on a different node
+
+$ kubectl cnp status epas -n postgres-cluster
+Cluster Summary
+Name                     postgres-cluster/epas
+PostgreSQL Image:        docker.enterprisedb.com/k8s/edb-postgres-advanced:18.7-vector-ubi9
+Primary instance:        epas-1
+Status:                  Cluster in healthy state
+Instances:               3
+Ready instances:         3
+
+Continuous Backup status
+Working WAL archiving:          OK
+WALs waiting to be archived:    0
+Last Failed WAL:                -
+
+Streaming Replication status
+Name    State      Sync State  Replication Slot
+epas-2  streaming  async       active
+epas-3  streaming  async       active
+
+Instances status
+Name    Replication role  Status  Manager Version
+epas-1  Primary           OK      1.30.2
+epas-2  Standby (async)   OK      1.30.2
+epas-3  Standby (async)   OK      1.30.2
+
+$ kubectl cnp backup epas -n postgres-cluster --method=barmanObjectStore
+backup/epas-20261205153628 created
+
+$ oc get backup -A
+NAMESPACE          NAME                  AGE   CLUSTER   METHOD              PHASE       ERROR
+postgres-cluster   epas-20261205153628   62s   epas      barmanObjectStore   completed

@@ -4,13 +4,13 @@ CNP + CNPG + PGD, forged into one script.
 
 This is an interactive installer that sets up Postgres on Kubernetes for testing, demos and reproducing support issues. It covers three products: EDB Postgres® AI for CloudNativePG™ Cluster (PG4K, also called CNP), CloudNativePG™ (CNPG), and EDB Postgres® AI for CloudNativePG™ Global Cluster (PGD4K). It can install them on Docker, on EC2, on OpenShift CRC and on OpenShift ROSA.
 
-I wrote it because setting these up by hand means copying the same long list of `kubectl`, `oc`, `aws` and `kind` commands every time, checking whether an image tag exists, creating EC2 instances, and hoping nothing was missed. The script asks the questions, runs the commands, and lets you review everything before anything is created. The current version is 1.1.0, and the changes are listed in [CHANGELOG.md](CHANGELOG.md).
+I wrote it because setting these up by hand means copying the same long list of `kubectl`, `oc`, `aws` and `kind` commands every time, checking whether an image tag exists, creating EC2 instances, and hoping nothing was missed. The script asks the questions, runs the commands, and lets you review everything before anything is created. The current version is 1.0.0, and the changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 This is a personal helper script. It is not an official EDB product and it is not supported by EDB. Please use it on test and demo environments, not on anything that matters.
 
 ## What has been tested
 
-I have run the Docker, EC2, OpenShift CRC and ROSA flows end to end. Docker was tested with CNPG on three worker nodes, EC2 with PG4K on three worker nodes with backups to S3, and CRC with PG4K installed through OperatorHub. On ROSA I tested PG4K with S3 backups and a three-node PGD4K group, both on an existing cluster. The details are in [docs/testing.md](docs/testing.md), and what the output looks like is in [docs/sample-results.md](docs/sample-results.md).
+I have run the Docker, EC2, OpenShift CRC and ROSA flows end to end. Docker was tested with CNPG on three worker nodes, EC2 with PG4K on three worker nodes with backups to S3, and CRC with PG4K installed through OperatorHub. On ROSA I tested PG4K with S3 backups and a three-node PGD4K group, both on an existing cluster. The details are in [docs/testing.md](docs/testing.md), and what the output looks like is in [docs/sample-results.md](docs/sample-results.md). The full session logs of each run, with tokens, account details, IPs and bucket names replaced by placeholders, are in the [sample-testing](sample-testing/README.md) folder, so you can see every question the script asks before you run it.
 
 Two gaps remain. Creating a brand new ROSA cluster from the script has not been run yet, only the existing-cluster path. PGD4K has only been tested on ROSA, not yet on Docker, EC2 or CRC. I would rather say that plainly than have anyone find out halfway through a setup.
 
