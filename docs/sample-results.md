@@ -4,11 +4,121 @@ What a successful run looks like. Outputs are trimmed and sanitized: account
 IDs, IPs, instance IDs, bucket names and emails are replaced by placeholders.
 Your values will differ. Test status per platform is in [testing.md](testing.md).
 
+- [Options and versions you will see](#options-and-versions-you-will-see)
 - [Review screen (before anything is created)](#review-screen)
 - [Docker: CNPG with 3 workers](#docker-cnpg-with-3-workers)
 - [EC2: PG4K with 3 workers and Barman plugin backups](#ec2-pg4k-with-3-workers)
 - [OpenShift CRC: PG4K through OperatorHub](#openshift-crc-pg4k-through-operatorhub)
 - [ROSA and PGD4K](#rosa-and-pgd4k)
+
+## Options and versions you will see
+
+Version lists are read live from the registries each time, so they change as new
+releases appear. The values below are from runs in October 2026.
+
+### Step 1: token and repository access
+
+| Choice | Meaning |
+| :-- | :-- |
+| 1] Company token | Normally has access to every EDB repository |
+| 2] Individual token | Access depends on your own subscription |
+
+The token is pasted hidden and shown masked. Then each repository is checked one by one:
+
+```
+  REPOSITORY                                     ACCESS
+  PG4K operator                                  accessible   k8s/edb-postgres-for-cloudnativepg
+  PGD4K operator                                 accessible   k8s/edb-postgres-for-cloudnativepg-global-cluster
+  EDB Postgres Advanced Server (EPAS)            accessible   k8s/edb-postgres-advanced
+  EDB Postgres Advanced Server (EPAS) for PGD    accessible   k8s/edb-postgres-advanced-pgd
+  PostgreSQL (EDB build)                         accessible   k8s/postgresql
+  PostgreSQL (EDB build) for PGD                 accessible   k8s/postgresql-pgd
+  EDB Postgres Extended Server (PGE)             accessible   k8s/edb-postgres-extended
+  EDB Postgres Extended Server (PGE) for PGD     accessible   k8s/edb-postgres-extended-pgd
+  CloudNativePG operator (community)             accessible
+  PostgreSQL (community operand)                 accessible
+This token can access 10 of 10 repositories (public community repos are always reachable).
+```
+
+### Step 2: platform and worker nodes
+
+| Choice | Platform |
+| :-- | :-- |
+| 1] | Docker (Kubernetes), a local kind cluster |
+| 2] | EC2 (Kubernetes), RHEL nodes with kubeadm |
+| 3] | OpenShift (CRC) |
+| 4] | OpenShift (ROSA) |
+
+Worker nodes: 1 to 7 (default 1). CRC is single-node, so extra workers are ignored.
+kind uses node image `kindest/node:v1.35.0`.
+
+### EC2 choices
+
+| Question | Options seen |
+| :-- | :-- |
+| Region | `eu-west-2` (London, default) or another region |
+| RHEL version | 10.2, 10.1, 10.0, 9.8, 9.7, 9.6, 9.5, 9.4 (live AMI list) |
+| Instance type | t2.small, t2.medium, t2.large, t3.medium, t3.large, t3.xlarge, m5.large, m5.xlarge, or any type you type |
+| Allowed IP | your detected public IP as `/32`, or a CIDR you type |
+| Key pair | create new (saved to `~/.ssh`) or pick an existing one (searchable) |
+| Security group | create new or pick an existing one (searchable) |
+| Root disk | 10, 20 (default), 30, 50, 100 GB or custom |
+| Tags | office hours (`india-office-hours`, `aus-office-hours`, `emea-office-hours`), `OWNER`, `UserName` |
+| Kubernetes | latest stable minor, e.g. `v1.37.x`, or set `K8S_MINOR` |
+
+### Step 3: operator and version
+
+| Choice | Operator | Default namespace |
+| :-- | :-- | :-- |
+| 1] | PG4K: EDB Postgres® AI for CloudNativePG™ Cluster | `postgresql-operator-system` |
+| 2] | CNPG: CloudNativePG™ | `cnpg-system` |
+| 3] | PGD4K: EDB Postgres® AI for CloudNativePG™ Global Cluster | `pgd-operator-system` |
+
+On OpenShift, PG4K installs through OperatorHub into `openshift-operators`.
+
+Versions listed (October 2026), newest first:
+
+| Operator | Versions |
+| :-- | :-- |
+| PG4K | 1.30.1, 1.30.0, 1.29.3 to 1.29.0, 1.28.5 to 1.28.0, 1.27.4 to 1.27.0, 1.26.3 to 1.26.0, 1.25.9 to 1.25.0, 1.22.8, 1.22.2 |
+| CNPG | 1.30.1, 1.30.0, 1.29.3 to 1.29.0, 1.28.4 to 1.28.0, 1.27.4 to 1.27.0, 1.26.3 to 1.26.0, 1.25.4 to 1.25.0, 1.24.4 to 1.24.0, 1.23.6 to 1.23.0, 1.22.5 to 1.22.3 |
+
+Both lists also offer "Enter a version/tag manually".
+
+### Step 4: Postgres flavor and version
+
+| Choice | Flavor | Major versions seen |
+| :-- | :-- | :-- |
+| 1] | EDB Postgres® Advanced Server (EPAS) | 18, 17, 16, 15, 14 |
+| 2] | Postgres (community) | 19 (beta), 18, 17, 16, 15, 14, 13, 12, 11, 10 |
+| 3] | EDB Postgres® Extended Server (PGE) | listed live from the registry |
+
+After the major version you pick an image tag. Examples (EPAS 18):
+
+```
+18.6-standard-ubi9    18.6-standard-ubi8    18.6-minimal-ubi9
+18.6-vector-ubi9      18.6-postgis36-ubi9   18.4-standard-ubi9
+```
+
+Community Postgres tags look like `19beta4-system-trixie` or `18-standard-bookworm`.
+The chosen image is shown as the "Selected operand image" line.
+
+### Steps 5 to 8: namespaces, cluster, backups, plugin
+
+| Step | Question | Options |
+| :-- | :-- | :-- |
+| 5 | Operator namespace | documented default or your own (`--operator-namespace`) |
+| 6 | Cluster name | default `my-cluster` |
+| 6 | Instances | default 3 |
+| 6 | Cluster namespace / project | default `default` on Docker/EC2; `postgres-cluster` on OpenShift (system projects are warned about) |
+| 7 | Backups | yes or no |
+| 7 | Backup method | `barmanObjectStore` (in-tree) or Barman Cloud Plugin (v0.15.1 in the runs above) |
+| 7 | S3 credentials | local AWS CLI default, the EC2 credentials, or typed key and secret (masked) |
+| 8 | kubectl plugin | `kubectl cnp` (PG4K) or `kubectl cnpg` (CNPG), yes or no |
+
+Then the review screen lets you change any single setting before anything is created.
+
+Flags: `--dry-run`, `--operator-namespace <ns>`, `--version`, `--help`.
 
 ## Review screen
 

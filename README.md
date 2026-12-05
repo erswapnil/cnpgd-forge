@@ -1,189 +1,96 @@
 # CNPGD-Forge
 
-**CNP + CNPG + PGD, forged into one script.**
+CNP + CNPG + PGD, forged into one script.
 
-`cnpgd-forge.sh` is an interactive installer that sets up Postgres on Kubernetes
-for testing, demos and support reproduction. One guided run replaces the usual
-copy-paste of `kubectl`, `oc`, `aws` and `kind` commands.
+This is an interactive installer that sets up Postgres on Kubernetes for testing, demos and reproducing support issues. It covers three products: EDB Postgres® AI for CloudNativePG™ Cluster (PG4K, also called CNP), CloudNativePG™ (CNPG), and EDB Postgres® AI for CloudNativePG™ Global Cluster (PGD4K). It can install them on Docker, on EC2, on OpenShift CRC and on OpenShift ROSA.
 
-| Product | Short name |
-| :-- | :-- |
-| EDB Postgres® AI for CloudNativePG™ Cluster | PG4K (CNP) |
-| CloudNativePG™ | CNPG |
-| EDB Postgres® AI for CloudNativePG™ Global Cluster | PGD4K |
+I wrote it because setting these up by hand means copying the same long list of `kubectl`, `oc`, `aws` and `kind` commands every time, checking whether an image tag exists, creating EC2 instances, and hoping nothing was missed. The script asks the questions, runs the commands, and lets you review everything before anything is created. The current version is 1.1.0, and the changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
-Current version: **1.0.0** (see [CHANGELOG.md](CHANGELOG.md)).
+This is a personal helper script. It is not an official EDB product and it is not supported by EDB. Please use it on test and demo environments, not on anything that matters.
 
-## Why use it
+## What has been tested
 
-- **No copy-paste.** Numbered menus; the script runs every command for you.
-- **Checks before it builds.** Shows which EDB repositories your token can pull,
-  then lists live operator, Postgres and RHEL image versions.
-- **Dry run first.** Review every answer, change any single setting, then deploy.
-  Nothing is created until you say go (`--dry-run`).
-- **EC2 built for you.** Instances, key pair, security group, tags and the
-  Kubernetes cluster on them.
-- **One tool, four platforms** with the same questions.
-- **Safe by default.** Tokens and keys are hidden and shown redacted; S3 backup
-  access is verified before anything installs.
+I have run the Docker, EC2 and OpenShift CRC flows end to end. Docker was tested with CNPG on three worker nodes, EC2 with PG4K on three worker nodes with backups to S3, and CRC with PG4K installed through OperatorHub. The details are in [docs/testing.md](docs/testing.md), and what the output looks like is in [docs/sample-results.md](docs/sample-results.md).
 
-## Platforms
+ROSA is implemented but I have not run it on a live ROSA account yet, so please treat it as a preview. The same is true for PGD4K on every platform. When those runs are done, the results will go into the testing page and the changelog. I would rather say that plainly now than have anyone find out halfway through a setup.
 
-| Platform | What you get | Status |
-| :-- | :-- | :-- |
-| Docker | Local [kind](https://kind.sigs.k8s.io/) cluster, 1 to 7 workers | Tested |
-| EC2 | RHEL nodes on AWS with a kubeadm cluster, 1 to 7 workers | Tested |
-| OpenShift CRC | Local single-node OpenShift, PG4K via OperatorHub | Tested |
-| OpenShift ROSA | Red Hat OpenShift Service on AWS | Testing in progress |
+## Installing it
 
-> **ROSA and PGD4K:** the flows are implemented but have not yet been run on a
-> live ROSA account or a live PGD4K setup. Treat them as preview until results
-> are recorded in [docs/testing.md](docs/testing.md) and [CHANGELOG.md](CHANGELOG.md).
-> Details per platform: [docs/platforms.md](docs/platforms.md).
-
-## Prerequisites
-
-For everyone:
-
-- A terminal with `bash` (macOS or Linux). Homebrew installs missing tools.
-- An **EDB Repos 2.0 token** (company or individual). Get it from your profile:
-  <https://www.enterprisedb.com/accounts/profile>
-- `kubectl`, `skopeo`, `jq`, `curl`, `python3`.
-- Network access to `docker.enterprisedb.com` and `github.com`.
-- Optional: an S3 bucket and AWS keys, only if you want backups.
-
-Per platform:
-
-| Platform | Needs |
-| :-- | :-- |
-| Docker | Docker running with 6 to 8 GB memory; `kind` is installed for you |
-| EC2 | AWS CLI, `ssh`; access key, secret and session token with EC2 rights; a default VPC |
-| CRC | OpenShift Local installed and started (`crc status` shows Running); `oc` |
-| ROSA | `rosa`, `oc`, `aws` CLIs; a Red Hat account and an AWS account with ROSA quota |
-
-Full list, tool by tool, including AWS permissions and per-platform limits:
-[docs/prerequisites.md](docs/prerequisites.md).
-
-## Test status
-
-Docker, EC2 and CRC runs are recorded in [docs/testing.md](docs/testing.md).
-ROSA and PGD4K are still to be tested; results will be added there.
-
-**Sample output:** healthy cluster status, backups and the review screen are in
-[docs/sample-results.md](docs/sample-results.md). Example of a healthy cluster:
+On macOS or Linux this installs the script into `~/.local/bin`. It does not need `sudo`, and it does not change anything else on your machine:
 
 ```
-$ kubectl cnp status my-cluster -n default
-Status:                  Cluster in healthy state
-Instances:               3
-Ready instances:         3
-Working WAL archiving:          OK
-```
-
-## Install
-
-One line (macOS and Linux, no `sudo`; installs to `~/.local/bin` and adds nothing else):
-
-```sh
 curl -sSfL https://github.com/erswapnil/cnpgd-forge/raw/main/install.sh | sh
 cnpgd-forge --version
 ```
 
-Install an exact version:
+If `~/.local/bin` is not on your PATH, the installer prints the line to add. To install a specific version instead of the latest, set `CNPGD_FORGE_REF`:
 
-```sh
+```
 curl -sSfL https://github.com/erswapnil/cnpgd-forge/raw/main/install.sh | CNPGD_FORGE_REF=v1.0.0 sh
 ```
 
-Or clone and run it in place:
+Some corporate proxies silently stall downloads from `raw.githubusercontent.com`. If the command above hangs, the installer falls back to `git clone` by itself, and you can also just clone the repository and run the script from there:
 
-```sh
+```
 git clone https://github.com/erswapnil/cnpgd-forge.git
 cd cnpgd-forge
 ./cnpgd-forge.sh --version
 ```
 
-Or download a release asset and verify it:
+Each release also has the script and a SHA-256 file attached on the Releases page, if you want to check what you downloaded.
 
-```sh
-curl -sSfLO https://github.com/erswapnil/cnpgd-forge/releases/download/v1.0.0/cnpgd-forge.sh
-curl -sSfLO https://github.com/erswapnil/cnpgd-forge/releases/download/v1.0.0/cnpgd-forge.sh.sha256
-shasum -a 256 -c cnpgd-forge.sh.sha256
-chmod +x cnpgd-forge.sh
+## What you need before you start
+
+Everyone needs an EDB Repos 2.0 token. It can be a company token, which normally has access to every EDB repository, or an individual token, whose access depends on your own subscription. You can get yours from your profile page at https://www.enterprisedb.com/accounts/profile. You also need `kubectl`, `skopeo`, `jq`, `curl` and `python3`, and network access to `docker.enterprisedb.com` and `github.com`. If you have Homebrew, the script will install missing command-line tools for you. Administrator rights are not needed: if `sudo` is blocked on your machine, the `kubectl cnp` plugin goes into `~/.local/bin` instead.
+
+For Docker you need Docker running with about 6 to 8 GB of memory. The script installs `kind` itself. For EC2 you need the AWS CLI, `ssh`, and credentials that are allowed to create EC2 instances, key pairs and security groups, plus a default VPC in the region. For OpenShift CRC, OpenShift Local has to be installed and started, so that `crc status` shows it running. For ROSA you need the `rosa`, `oc` and `aws` command-line tools, a Red Hat account, and an AWS account with ROSA quota.
+
+If you want backups, you also need an S3 bucket and a path you can write to. The script checks that it can reach the bucket before it installs anything. The full list, including the AWS permissions the EC2 flow uses, is in [docs/prerequisites.md](docs/prerequisites.md).
+
+## Running it
+
+Just run `cnpgd-forge`, or `./cnpgd-forge.sh` if you cloned the repository. It will ask for the token first, paste it hidden, and then check which EDB repositories that token can actually pull, one by one. Next it asks where to install (Docker, EC2, OpenShift CRC or OpenShift ROSA) and how many worker nodes you want, from 1 to 7. After that it asks which operator and version, which Postgres flavor (EPAS, community Postgres or PGE) and image tag, the namespaces, the cluster name and number of instances, and whether you want backups to S3, using either the in-tree `barmanObjectStore` or the Barman Cloud Plugin. The version lists are read live from the registries, so they are always current.
+
+At the end there is a review screen with everything you chose. From there you can set it up, change any single setting, or quit without creating anything. If you only want to see the questions and the review, use `--dry-run`: the questions are identical, and the final prompt makes clear that nothing has been created yet. You can then answer yes and it will set things up with the same answers.
+
+```
+cnpgd-forge --dry-run
+cnpgd-forge --config my-cluster-ec2.cnpgd
+cnpgd-forge --operator-namespace my-operators
+cnpgd-forge --version
+cnpgd-forge --help
 ```
 
-If `curl` stalls on a corporate proxy, use the `git clone` option instead.
+Every time a setup is confirmed, the script also writes a small file next to where you ran it, named after the cluster and the platform, for example `my-cluster-ec2.cnpgd`. It holds the choices you made (platform, versions, namespaces, EC2 settings, backup path and so on) and nothing secret: tokens, AWS keys, passwords and backup credentials are never written. To build the same setup again, pass that file back in:
 
-## Usage
-
-```sh
-./cnpgd-forge.sh                 # interactive
-./cnpgd-forge.sh --dry-run       # same questions and review, nothing created until you confirm
-./cnpgd-forge.sh --operator-namespace my-ns
-./cnpgd-forge.sh --version
-./cnpgd-forge.sh --help
+```
+cnpgd-forge --config my-cluster-ec2.cnpgd
 ```
 
-### What it asks, in order
+It asks for your token and credentials again, then asks whether to keep the same cluster name or use a new one, and whether to keep the same backup location or choose another. If you keep both, it warns you, because the new cluster would write into the folder where the old cluster's backups may still be. After that you get the usual review screen, where anything can still be changed. If you do not want the file written, use `--no-save-config`.
 
-1. **Token:** company or individual, pasted hidden; then a one-by-one check of
-   which repositories it can access.
-2. **Platform:** Docker, EC2, OpenShift CRC or OpenShift ROSA, and the number of
-   worker nodes (1 to 7).
-3. **Operator** (PG4K, CNPG or PGD4K) and its version.
-4. **Postgres flavor** (EPAS, community, PGE), major version and image tag.
-5. **Operator namespace**, then **cluster name, instances and namespace/project**.
-6. **Backups** (optional): in-tree `barmanObjectStore` or the
-   [Barman Cloud Plugin](https://cloudnative-pg.io/plugin-barman-cloud/), S3 path and credentials.
-7. **kubectl plugin** (`kubectl cnp` / `kubectl cnpg`), optional.
-8. **Review**: set it up, change any single setting, or quit.
+When it finishes, it prints commands you can copy and paste to connect to the cluster, check the pods, take a backup, and, on EC2, to SSH into the nodes and to tear everything down again.
 
-When it finishes it prints copy-paste commands to connect to the cluster, check
-pods, run backups, and (on EC2) SSH to the nodes and tear everything down.
+## Notes on each platform
 
-### Environment overrides
+On Docker, it creates a kind cluster with one control-plane node and the number of workers you asked for, or reuses a cluster of the same name. Pods spread across the workers. When you are finished, `kind delete cluster --name <name>` removes it.
 
-| Variable | Purpose |
-| :-- | :-- |
-| `EC2_TAG_KEY` | Use this as the tag key for the office-hours choice (default: the choice is the key, value `true`) |
-| `K8S_MINOR` | Kubernetes minor version for EC2 nodes, e.g. `v1.33` (default: latest stable) |
+On EC2, it creates RHEL instances and builds a kubeadm cluster on them. The region defaults to eu-west-2 (London) but you can type another one. Key pairs and security groups can be searched by text, so you do not have to scroll through a list of hundreds. If the security group you choose is already full, which happens because AWS limits the number of inbound rules, the script creates a new group with the rules it needs, attaches it to the nodes and tells you its ID and name so you can reuse it later. SSH and the Kubernetes API are only opened to your own public IP, and every instance gets the office-hours tag plus `OWNER` and `UserName` tags. Public IPs change when you stop and start instances, so your kubeconfig will stop working after that. Please terminate the instances when you finish testing; the command is printed at the end of the run.
 
-## EC2 notes
+On OpenShift CRC, PG4K is installed through OperatorHub, which is the method EDB documents for OpenShift. CNPG and PGD4K are installed from their manifests. CRC runs a single node, so asking for more workers has no effect and all instances share that node. Please do not deploy the cluster into the `default` project. Pods fail there with `Permission denied`, because OpenShift does not assign a UID range in its system projects. The script defaults to a project called `postgres-cluster` and warns you if you pick a system project.
 
-- Region defaults to `eu-west-2` (London) or any region you enter.
-- Key pairs and security groups can be **searched by text** instead of scrolling a list.
-- If the chosen security group has reached its inbound-rule limit, a dedicated
-  group is created and attached automatically; its ID and name are printed so
-  you can reuse it.
-- Every instance gets the office-hours tag, `OWNER` and `UserName`.
-- Tear down with the `aws ec2 terminate-instances ...` command printed at the end.
+On ROSA, the script can use an existing cluster or create a new one with a hosted control plane. It needs at least two compute nodes. If your terminal is already logged in to the cluster with `oc`, the script offers to use that login first, so you are not asked for the cluster-admin password again. If a login fails, it goes back to the login options instead of stopping. As I said above, this is the part that is still being tested.
 
-## Versioning and upgrades
+## If something goes wrong
 
-The project follows [Semantic Versioning](https://semver.org/). Every change that
-alters behaviour bumps the version in the script and adds a
-[CHANGELOG.md](CHANGELOG.md) entry; a pushed tag `vX.Y.Z` publishes a GitHub Release.
+The most common problems, such as the `kubectl cnp` download being blocked, `sudo` not being available, the Barman Cloud Plugin not being ready, and expired AWS credentials, are described with their fixes in [docs/troubleshooting.md](docs/troubleshooting.md). If you hit something that is not there, please open an issue and include the part of the output where it failed. Please do not paste tokens or AWS keys into an issue. The script never prints them in clear text, but anything you copy from your own shell history might contain them.
 
-```sh
-./cnpgd-forge.sh --version      # version + SHA-256 of your local copy
-git pull --tags                  # get the latest
-```
+## Versions and changes
 
-Maintainers: see [docs/RELEASING.md](docs/RELEASING.md).
+I try to follow [Semantic Versioning](https://semver.org/). A fix bumps the last number, a new option or platform bumps the middle one, and anything that changes existing prompts or flags bumps the first. Every release has an entry in the changelog and a GitHub Release with the script attached. `cnpgd-forge --version` prints the version together with the SHA-256 of the file you are running, so you can compare it with the one on the Releases page. How a release is made is described in [docs/RELEASING.md](docs/RELEASING.md).
 
-## Troubleshooting
+## Scope
 
-See [docs/troubleshooting.md](docs/troubleshooting.md) for the common issues
-(kubectl-cnp download blocked, no admin rights, OpenShift `default` project,
-Barman plugin, expired AWS session).
+I am not trying to build a production deployment tool. The clusters it creates are meant for learning, demos and reproducing problems, which is why the defaults favor simplicity over hardening. It does not manage clusters after they are created, and it does not upgrade them. There is also no support yet for platforms other than the four above. Suggestions and pull requests are welcome, but I may say no to things that make the script harder to follow.
 
-## Slides
-
-An overview deck is in [docs/CNPGD-Forge-overview.pptx](docs/CNPGD-Forge-overview.pptx).
-
-## Support and scope
-
-This is a personal, unofficial helper script and is **not** an EDB-supported
-product. Use it on test and demo environments. It never prints your tokens or
-keys in clear text, and it does not send them anywhere other than the EDB
-registry and the AWS / Red Hat endpoints you chose.
+There is an overview deck in [docs/CNPGD-Forge-overview.pptx](docs/CNPGD-Forge-overview.pptx) if you want to show someone what the tool does in a few slides.

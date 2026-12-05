@@ -11,11 +11,30 @@ Check what you run with `./cnpgd-forge.sh --version`.
 
 ## [Unreleased]
 
-- Install: repository is now public; `install.sh` downloads with short timeouts and falls
-  back to `git clone`. README updated with the one-line install.
-- Docs: added `docs/sample-results.md` (sanitized sample outputs) and linked it from the README.
-- ROSA: validation on a live ROSA account is in progress. Results and any fixes
-  will be listed here.
+- ROSA: end-to-end validation on a live ROSA account is in progress; results will be listed here.
+
+## [1.1.0] - 2026-12-05
+
+### Added
+- **Saved configuration.** After you confirm the review, the script writes
+  `<cluster>-<platform>.cnpgd` in the directory you run it from (permissions 600, no secrets inside)
+  and refreshes it when the setup finishes, so IDs created during the run are recorded too.
+- `--config <file>` re-creates a setup from such a file. The token and credentials are asked
+  again (they are never saved), and you choose between the same cluster name and a new one, and
+  the same backup location and a different one. A warning is shown when both stay the same.
+  On EC2 the saved image, key pair and security group are checked and re-picked if they are gone,
+  and your public IP is detected again. `--no-save-config` turns the file off.
+- Install: repository is public; `install.sh` downloads with short timeouts and falls
+  back to `git clone`. README rewritten; `docs/sample-results.md` added.
+
+### Fixed
+- **ROSA login no longer ends the run.** A failed login (wrong password, a cluster-admin that
+  already exists, an admin that never becomes active) returns to the login menu instead of exiting.
+- **ROSA reuses an existing login.** If `oc` is already logged in to the chosen cluster, the script
+  offers to use that session first, so a known cluster-admin password is not asked for again.
+  When `rosa create admin` says a cluster-admin already exists, the script offers to log in with the
+  existing password, or to delete and recreate the user.
+- Username prompt defaults to `cluster-admin`.
 
 ## [1.0.0] - 2026-11-30
 
