@@ -93,4 +93,6 @@ I try to follow [Semantic Versioning](https://semver.org/). A fix bumps the last
 
 I am not trying to build a production deployment tool. The clusters it creates are meant for learning, demos and reproducing problems, which is why the defaults favor simplicity over hardening. It does not manage clusters after they are created, and it does not upgrade them. There is also no support yet for platforms other than the four above. Suggestions and pull requests are welcome, but I may say no to things that make the script harder to follow.
 
+The project is released under the [MIT License](LICENSE).
+
 There is an overview deck in [docs/CNPGD-Forge-overview.pptx](docs/CNPGD-Forge-overview.pptx) if you want to show someone what the tool does in a few slides.
