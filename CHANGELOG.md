@@ -17,46 +17,69 @@ Nothing yet.
 
 First release.
 
-### Added
-- Interactive installer for **EDB Postgres® AI for CloudNativePG™ Cluster
+### What it does
+- One interactive installer for **EDB Postgres® AI for CloudNativePG™ Cluster
   (PG4K)**, **CloudNativePG™ (CNPG)** and **EDB Postgres® AI for CloudNativePG™
-  Global Cluster (PGD4K)**.
-- Platforms: Docker (kind), EC2 (kubeadm on RHEL), OpenShift CRC, OpenShift ROSA.
-- Step 1: EDB Repos 2.0 token (company or individual), masked entry, and a
-  one-by-one check of which repositories the token can pull.
-- Live operator, Postgres flavor (EPAS, community, PGE) and version pickers.
-- 1 to 7 worker nodes on every platform (CRC is single-node).
-- Review screen with a per-setting "Change a setting" menu, `--dry-run`, and
-  `--operator-namespace`.
-- Backups to S3 with the in-tree `barmanObjectStore` or the Barman Cloud Plugin,
-  with an S3 access check before anything is installed.
-- `kubectl cnp` / `kubectl cnpg` plugin install into `/usr/local/bin`, or
+  Global Cluster (PGD4K)** on four platforms: Docker (kind), EC2 (kubeadm on
+  RHEL), OpenShift CRC and OpenShift ROSA.
+- Review screen before anything is created, with a "Change a setting" menu,
+  `--dry-run`, `--operator-namespace`, and `--version` (prints the script version
+  and its SHA-256).
+
+### Token, operator and database
+- EDB Repos 2.0 token (company or individual), entered hidden, with a one-by-one
+  check of which repositories it can pull.
+- Operator, Postgres flavor (EPAS, community, PGE) and image tag are picked from
+  live registry lists, or typed in by hand. Operand tags include PGD-specific images.
+- 1 to 7 worker nodes on every platform (CRC is single-node), cluster name,
+  instance count and namespace or project.
+- Image pull secrets are created in the operator and cluster namespaces.
+
+### Backups
+- S3 backups with the in-tree `barmanObjectStore` or the Barman Cloud Plugin.
+- AWS credentials from the local CLI or typed in (including temporary STS keys
+  with a session token), and an S3 access check before anything is installed.
+- Each cluster writes to its own folder under the path you give.
+
+### Platforms
+- **Docker:** kind cluster with one control-plane node and your chosen workers,
+  or reuse of an existing kind cluster of the same name.
+- **EC2:** RHEL version and instance type pickers, kubeadm cluster build, region
+  choice, SSH and Kubernetes API opened only to your own public IP, office-hours,
+  `OWNER` and `UserName` tags, root volume size, and copy-paste commands to SSH
+  in and to tear everything down.
+  Key pair and security group pickers with text search, key file discovery, and
+  rule-limit handling: when the chosen security group is full, a dedicated group
+  is created, attached to the nodes and reported for reuse.
+- **OpenShift CRC:** detects the running CRC and logs in as `kubeadmin`; PG4K is
+  installed through OperatorHub (OLM); project selection with a warning for system
+  projects such as `default`.
+- **OpenShift ROSA:** use an existing cluster or create a new hosted-control-plane
+  cluster, with machine pool scaling to the requested worker count. Reuses an
+  existing `oc` login, and a failed login returns to the login menu instead of
+  ending the run. When a cluster-admin already exists, it offers to log in with the
+  existing password or to delete and recreate the user.
+- **PGD4K:** installs cert-manager and the operator from its manifest, filters out
+  PG4K objects when PG4K is already on the cluster, binds the SCC the operator
+  needs on OpenShift, and creates the `PGDGroup` with its issuers and certificates.
+- `kubectl cnp` / `kubectl cnpg` plugin install into `/usr/local/bin`, or into
   `~/.local/bin` when there are no admin rights.
-- OpenShift: PG4K installed through OperatorHub (OLM), project selection with a
-  warning for system projects, PGD4K OperatorGroup handling.
-- EC2: RHEL version and instance type, key pair and security group pickers with
-  text search, rule-limit handling (a dedicated group is created and attached
-  when the chosen group is full), disk size, office-hours and OWNER / UserName
-  tags, copy-paste connect commands.
-- **Saved configuration.** After you confirm the review, the script writes
-  `<cluster>-<platform>.cnpgd` in the directory you run it from (permissions 600,
-  no secrets inside) and refreshes it when the setup finishes, so IDs created
-  during the run are recorded too.
-- `--config <file>` re-creates a setup from such a file. The token and credentials
-  are asked again (they are never saved), and you choose between the same cluster
-  name and a new one, and the same backup location and a different one. A warning
-  is shown when both stay the same. On EC2 the saved image, key pair and security
-  group are checked and re-picked if they are gone, and your public IP is detected
-  again. `--no-save-config` turns the file off.
-- ROSA: if `oc` is already logged in to the chosen cluster, the script offers to
-  use that session first. A failed login (wrong password, an admin that already
-  exists, an admin that never becomes active) returns to the login menu instead
-  of ending the run. When `rosa create admin` says a cluster-admin already exists,
-  the script offers to log in with the existing password or to delete and
-  recreate the user.
-- `--version` prints the script version and its SHA-256.
-- Install: `install.sh` downloads with short timeouts and falls back to
-  `git clone`.
+- Copy-paste monitor and connect commands printed at the end of every run.
+
+### Saved configuration
+- After you confirm the review, the script writes `<cluster>-<platform>.cnpgd` in
+  the directory you run it from (permissions 600, no secrets inside) and refreshes
+  it when the setup finishes, so IDs created during the run are recorded too.
+- `--config <file>` re-creates a setup from such a file. Token and credentials are
+  asked again, and you choose between the same cluster name and a new one, and the
+  same backup location and a different one, with a warning when both stay the same.
+  On EC2 the saved image, key pair and security group are checked and re-picked if
+  they are gone, and your public IP is detected again. `--no-save-config` turns the
+  file off.
+
+### Install
+- `install.sh` puts the script in `~/.local/bin` without `sudo`, with short
+  download timeouts and a `git clone` fallback, and can install a specific tag.
 
 ### Tested
 - Docker (CNPG), EC2 (PG4K), OpenShift CRC (PG4K) and OpenShift ROSA HCP: PG4K
