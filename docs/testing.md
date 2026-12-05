@@ -9,8 +9,9 @@ names are intentionally left out. Dates are when the run was recorded.
 | Docker (kind) | CNPG 1.30.1, community PostgreSQL | 1 control-plane + 3 workers | `barmanObjectStore` to S3 | Pass |
 | EC2 (kubeadm, RHEL 9.4) | PG4K, EPAS 18.x | 1 control-plane + 3 workers | Barman Cloud Plugin to S3 | Pass |
 | OpenShift CRC 4.22 | PG4K 1.30.1 via OperatorHub, EPAS 18.6 | single node | `barmanObjectStore` to S3 | Operator install pass; use a non-default project |
-| OpenShift ROSA | n/a | n/a | n/a | **Not yet tested** (planned) |
-| PGD4K (all platforms) | n/a | n/a | n/a | Not yet tested (planned) |
+| OpenShift ROSA (HCP) | PG4K via OperatorHub (manager 1.30.2), EPAS 18.7 | 4 workers | `barmanObjectStore` to S3 | Pass |
+| OpenShift ROSA (HCP) | PGD4K from manifest, EPAS 18.7 PGD 6.5.1 | 4 workers | none | Pass |
+| PGD4K on Docker, EC2, CRC | n/a | n/a | n/a | Not yet tested (planned) |
 
 ## Docker (2026-10-08)
 
@@ -43,8 +44,39 @@ names are intentionally left out. Dates are when the run was recorded.
   script now defaults to `postgres-cluster` and warns on system projects; a
   test cluster in a normal project came up healthy.
 
+## OpenShift ROSA, PG4K (2026-12-05)
+
+Tested with script 1.1.0 on an existing ROSA HCP cluster, using the existing
+`oc` login.
+
+- The script reused the existing `oc` session instead of asking for the
+  cluster-admin password again, and scaled the machine pool to 4 workers.
+- PG4K was installed through OLM (`cloud-native-postgresql`) into
+  `openshift-operators`; the operator deployment came up 1/1.
+- Cluster `epas` (EPAS 18.7, 3 instances) in the `postgres-cluster` project
+  came up 3/3 healthy with the primary and two replicas on different nodes.
+- `kubectl cnp status` reported healthy, replicas streaming, WAL archiving OK.
+- An on-demand `barmanObjectStore` backup reached the `completed` phase.
+- The setup was saved to `epas-rosa.cnpgd` (permissions 600, no secrets).
+
+## OpenShift ROSA, PGD4K (2026-12-05)
+
+- The PGD operator was installed from its manifest into `pgd-operator-system`
+  (2 replicas, both ready). OperatorHub has no PGD package on ROSA.
+- `PGDGroup pgd4k` with 3 data nodes reached `PGDGroup - Healthy` in about
+  8 minutes. The nodes join one after another, so `Waiting for nodes to be
+  ready` for the first few minutes is normal.
+- All three nodes were `ACTIVE`, Raft was healthy for both groups, routing
+  status was `current` and the connection manager was live on every node.
+- Replication check: a table created and a row inserted on `pgd4k-1` was read
+  back on `pgd4k-3`.
+- PGD4K ran next to the PG4K cluster in the same project without problems.
+- Note for OpenShift: `oc exec ... psql` fails with `Peer authentication failed`
+  because the pod runs as a random UID. Connect over TCP with the app password
+  from the `pgd4k-app` secret instead (`psql -h localhost -U app -d app`).
+
 ## What is still to test
 
-- ROSA (existing cluster path first, then create-new).
-- PGD4K on Docker, EC2, CRC and ROSA.
+- ROSA create-new-cluster path (the runs above used an existing cluster).
+- PGD4K on Docker, EC2 and CRC.
 - Results will be added here and to `CHANGELOG.md`.
