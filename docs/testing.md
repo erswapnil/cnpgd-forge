@@ -2,7 +2,9 @@
 
 Results from real runs of `cnpgd-forge.sh` on the maintainer's machine
 (macOS, bash 3.2, Apple silicon). Account IDs, IPs, instance IDs and bucket
-names are intentionally left out. Dates are when the run was recorded.
+names are intentionally left out. Dates are when the run was recorded. The
+session logs themselves, with sensitive values replaced by placeholders, are in
+the [sample-testing](../sample-testing/README.md) folder.
 
 | Platform | Operator / flavor | Nodes | Backups | Result |
 | :-- | :-- | :-- | :-- | :-- |
@@ -10,7 +12,7 @@ names are intentionally left out. Dates are when the run was recorded.
 | EC2 (kubeadm, RHEL 9.4) | PG4K, EPAS 18.x | 1 control-plane + 3 workers | Barman Cloud Plugin to S3 | Pass |
 | OpenShift CRC 4.22 | PG4K 1.30.1 via OperatorHub, EPAS 18.6 | single node | `barmanObjectStore` to S3 | Operator install pass; use a non-default project |
 | OpenShift ROSA (HCP) | PG4K via OperatorHub (manager 1.30.2), EPAS 18.7 | 4 workers | `barmanObjectStore` to S3 | Pass |
-| OpenShift ROSA (HCP) | PGD4K from manifest, EPAS 18.7 PGD 6.5.1 | 4 workers | none | Pass |
+| OpenShift ROSA (HCP) | PGD4K 2.2.0 from manifest, EPAS 18.7 with PGD 6.5.1 | 4 workers | none | Pass |
 | PGD4K on Docker, EC2, CRC | n/a | n/a | n/a | Not yet tested (planned) |
 
 ## Docker (2026-10-08)
@@ -46,11 +48,12 @@ names are intentionally left out. Dates are when the run was recorded.
 
 ## OpenShift ROSA, PG4K (2026-12-05)
 
-Tested with script 1.1.0 on an existing ROSA HCP cluster, using the existing
+Tested with script 1.0.0 on an existing ROSA HCP cluster, using the existing
 `oc` login.
 
-- The script reused the existing `oc` session instead of asking for the
-  cluster-admin password again, and scaled the machine pool to 4 workers.
+- The cluster was OpenShift 4.22.22 in eu-west-2 with 4 workers. The script
+  reused the existing `oc` session instead of asking for the cluster-admin
+  password again.
 - PG4K was installed through OLM (`cloud-native-postgresql`) into
   `openshift-operators`; the operator deployment came up 1/1.
 - Cluster `epas` (EPAS 18.7, 3 instances) in the `postgres-cluster` project
@@ -61,8 +64,11 @@ Tested with script 1.1.0 on an existing ROSA HCP cluster, using the existing
 
 ## OpenShift ROSA, PGD4K (2026-12-05)
 
-- The PGD operator was installed from its manifest into `pgd-operator-system`
-  (2 replicas, both ready). OperatorHub has no PGD package on ROSA.
+- cert-manager was installed first, then the PGD4K operator 2.2.0 from its
+  manifest into `pgd-operator-system` (2 replicas, both ready). OperatorHub has
+  no PGD package on ROSA. The script detected the running PG4K operator,
+  filtered the bundled PG4K objects out of the manifest so they would not
+  collide, and bound the `nonroot-v2` SCC to the operator's service account.
 - `PGDGroup pgd4k` with 3 data nodes reached `PGDGroup - Healthy` in about
   8 minutes. The nodes join one after another, so `Waiting for nodes to be
   ready` for the first few minutes is normal.

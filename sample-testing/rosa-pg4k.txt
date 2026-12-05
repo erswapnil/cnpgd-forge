@@ -1,0 +1,375 @@
+cnpgd forge:
+
+$ cnpgd-forge --version
+cnpgd-forge version 1.1.0 (released 2026-12-05)
+SHA256:  0f1fe58ae02f6745b743dcd8d4ba1fdc27087db0df4b3523ad055c8830ee9a79
+$ 
+$ cnpgd-forge          
+== Checking prerequisites ==
+Working directory: /tmp/edb-installer.XXXXXX
+
+==================================================================
+ Step 1: EDB Repos 2.0 token
+==================================================================
+Get a token at: https://www.enterprisedb.com/accounts/profile
+
+Which token do you have?
+  1] Company token (normally has access to every EDB repository)
+  2] Individual token (access depends on your own subscription)
+Enter choice (1-2): 1
+Paste your EDB Repos 2.0 token (input is hidden): ********************************
+Token received: <token-masked>  (32 characters, company)
+
+Checking which repositories this token can access (one by one, this can take a minute)...
+
+  REPOSITORY                                     ACCESS
+  ---------------------------------------------- -----------
+  PG4K operator                                  accessible
+      k8s/edb-postgres-for-cloudnativepg
+  PGD4K operator                                 accessible
+      k8s/edb-postgres-for-cloudnativepg-global-cluster
+  EDB Postgres Advanced Server (EPAS)            accessible
+      k8s/edb-postgres-advanced
+  EDB Postgres Advanced Server (EPAS) for PGD    accessible
+      k8s/edb-postgres-advanced-pgd
+  PostgreSQL (EDB build)                         accessible
+      k8s/postgresql
+  PostgreSQL (EDB build) for PGD                 accessible
+      k8s/postgresql-pgd
+  EDB Postgres Extended Server (PGE)             accessible
+      k8s/edb-postgres-extended
+  EDB Postgres Extended Server (PGE) for PGD     accessible
+      k8s/edb-postgres-extended-pgd
+  CloudNativePG operator (community)             accessible
+  PostgreSQL (community operand)                 accessible
+
+This token can access 10 of 10 repositories (public community repos are always reachable).
+
+==================================================================
+ Step 2: target platform
+==================================================================
+
+Where should this be installed?
+  1] Docker (Kubernetes)
+  2] EC2 (Kubernetes)
+  3] OpenShift (CRC)
+  4] OpenShift (ROSA)
+Enter choice (1-4): 4
+
+How many worker nodes do you want?
+  1] 1 worker node (default)
+  2] 2 worker nodes
+  3] 3 worker nodes
+  4] 4 worker nodes
+  5] 5 worker nodes
+  6] 6 worker nodes
+  7] 7 worker nodes
+Enter choice (1-7) [1]: 3
+ROSA login details and the cluster choice are asked right after you confirm the review.
+
+==================================================================
+ Step 3: operator
+==================================================================
+
+Which operator do you want to install?
+  1] EDB Postgres® AI for CloudNativePG™ Cluster (PG4K)
+  2] CloudNativePG™ (CNPG)
+  3] EDB Postgres® AI for CloudNativePG™ Global Cluster (PGD4K)
+Enter choice (1-3): 1
+
+Fetching available versions for pg4k ...
+
+Available pg4k versions:
+  1] 1.30.2
+  2] 1.30.1
+  3] 1.30.0
+  4] 1.29.3
+  5] 1.29.2
+  6] 1.29.1
+  7] 1.29.0
+  8] 1.28.6
+  9] 1.28.5
+  10] 1.28.4
+  11] 1.28.3
+  12] 1.28.2
+  13] 1.28.1
+  14] 1.28.0
+  15] 1.27.4
+  16] 1.27.3
+  17] 1.27.2
+  18] 1.27.1
+  19] 1.27.0
+  20] 1.26.3
+  21] 1.26.2
+  22] 1.26.1
+  23] 1.26.0
+  24] 1.25.9
+  25] 1.25.8
+  26] 1.25.7
+  27] 1.25.6
+  28] 1.25.5
+  29] 1.25.4
+  30] 1.25.3
+  31] 1.25.2
+  32] 1.25.1
+  33] 1.25.0
+  34] 1.22.8
+  35] 1.22.2
+  36] Enter a version/tag manually
+Enter choice (1-36): 1
+Selected operator version: 1.30.2
+
+==================================================================
+ Step 4: database / operand
+==================================================================
+
+Which Postgres flavor do you want to run in the cluster?
+  1] EDB Postgres® Advanced Server (EPAS)
+  2] Postgres (community)
+  3] EDB Postgres® Extended Server (PGE)
+Enter choice (1-3): 1
+
+Fetching available versions for epas ...
+
+Available major versions:
+  1] 18
+  2] 17
+  3] 16
+  4] 15
+  5] 14
+  6] Enter a version/tag manually
+Enter choice (1-6): 1
+
+Available 18.x tags:
+  1] 18.7-vector-ubi9
+  2] 18.7-vector-ubi8
+  3] 18.7-standard-ubi9
+  4] 18.7-standard-ubi8
+  5] 18.7-postgis36-ubi9
+  6] 18.7-postgis36-ubi8
+  7] 18.7-minimal-ubi10
+  8] 18.7-minimal-ubi9
+  9] 18.7-minimal-ubi8
+  10] 18.7
+  11] 18.6-vector-ubi9
+  12] 18.6-vector-ubi8
+  13] 18.6-standard-ubi9
+  14] 18.6-standard-ubi8
+  15] 18.6-postgis36-ubi9
+  16] 18.6-postgis36-ubi8
+  17] 18.6-minimal-ubi9
+  18] 18.6-minimal-ubi8
+  19] 18.6
+  20] 18.4-vector-ubi9
+  21] 18.4-vector-ubi8
+  22] 18.4-standard-ubi9
+  23] 18.4-standard-ubi8
+  24] 18.4-postgis-ubi9
+  25] 18.4-postgis-ubi8
+  26] 18.4-postgis36-ubi9
+  27] 18.4-postgis36-ubi8
+  28] 18.4-minimal-ubi9
+  29] 18.4-minimal-ubi8
+  30] 18.4
+  31] 18.3-vector-ubi9
+  32] 18.3-vector-ubi8
+  33] 18.3-standard-ubi9
+  34] 18.3-standard-ubi8
+  35] 18.3-postgis-ubi9
+  36] 18.3-postgis-ubi8
+  37] 18.3-minimal-ubi9
+  38] 18.3-minimal-ubi8
+  39] 18.3
+  40] 18.1-standard-ubi9
+  41] Enter a version/tag manually
+Enter choice (1-41): 1
+Selected operand image: docker.enterprisedb.com/k8s/edb-postgres-advanced:18.7-vector-ubi9
+
+==================================================================
+ Step 5: operator namespace
+==================================================================
+By default, pg4k installs into its documented namespace: postgresql-operator-system
+
+Install the operator into...
+  1] postgresql-operator-system (documented default)
+  2] a specific namespace of my choosing
+Enter choice (1-2): 1
+
+==================================================================
+ Step 6: cluster details
+==================================================================
+Name for the new cluster [my-cluster]: epas
+Number of instances/pods [3]: 3
+Namespace/project for the cluster (any name you like) [postgres-cluster]: 
+
+==================================================================
+ Step 7: backup configuration
+==================================================================
+
+Configure backups for this cluster?
+  1] Yes
+  2] No
+Enter choice (1-2): 1
+
+Backup method
+  1] barmanObjectStore (built-in, in-tree)
+  2] Barman Cloud Plugin (https://cloudnative-pg.io/plugin-barman-cloud/)
+Enter choice (1-2): 1
+Destination bucket/path (e.g. s3://my-bucket/path): s3://<your-bucket>/<prefix>/
+
+How should this get AWS credentials for S3?
+  1] Use my local AWS CLI's default credentials
+  2] Enter Access Key / Secret Key manually
+Enter choice (1-2): 2
+AWS ACCESS_KEY_ID: ********************
+  Received: ASIA****************
+AWS ACCESS_SECRET_KEY: ****************************************
+  Received: ************************
+This looks like a temporary AWS STS access key (starts with ASIA) -- it also needs a session token.
+AWS session token (ACCESS_SESSION_TOKEN): ****************************************
+  Received: <session-token-masked>
+Name for the credentials secret [aws-creds]: 
+Backups for 'epas' will be stored under: s3://<your-bucket>/<prefix>/epas
+
+Verifying S3 access (ListObjectsV2) with the provided credentials...
+S3 access check passed -- these credentials can list '<your-bucket>'.
+
+==================================================================
+ Step 8: kubectl plugin to manage the cluster
+==================================================================
+
+Install the kubectl-cnp plugin to manage the cluster?
+  1] Yes
+  2] No
+Enter choice (1-2): 1
+
+==================================================================
+ Review
+==================================================================
+Token:              company  (<token-masked>)
+Platform:           OpenShift (ROSA)
+  Compute nodes:    3  (login + cluster choice are asked next)
+Operator:           EDB Postgres® AI for CloudNativePG™ Cluster (PG4K)
+                    version 1.30.2 -> namespace postgresql-operator-system
+                    (on OpenShift: installed via OperatorHub into openshift-operators when available)
+Operand:            docker.enterprisedb.com/k8s/edb-postgres-advanced:18.7-vector-ubi9
+Cluster:            epas x3 in namespace postgres-cluster
+Backups:            barmanObjectStore -> s3://<your-bucket>/<prefix>/epas
+
+What would you like to do?
+  1] Yes, go ahead with these settings
+  2] Change a setting
+  3] Quit (nothing will be created)
+Enter choice (1-3): 1
+
+Configuration saved: ~/Documents/Automation/cnp/epas-rosa.cnpgd
+(no secrets inside; re-create this setup later with:  cnpgd-forge --config epas-rosa.cnpgd)
+
+==================================================================
+ Provisioning: OpenShift (ROSA)
+==================================================================
+Red Hat login OK: <user>@example.com
+
+Which ROSA cluster should be used?
+  1] Use an existing ROSA cluster
+  2] Create a new ROSA cluster (hosted control plane)
+Enter choice (1-2): 1
+
+Ready ROSA clusters:
+  1] <cluster>   (eu-west-2, OpenShift 4.22.22)
+Enter choice (1-1): 1
+
+You are already logged in to '<cluster>' as 'cluster-admin'.
+
+Use this existing login?
+  1] Yes, use it (recommended) (default)
+  2] No, log in another way
+Enter choice (1-2) [1]: 1
+Logged in as cluster-admin @ https://api.<cluster>.<id>.openshiftapps.com:443
+
+Using Kubernetes context: default/api-<cluster>-<id>-openshiftapps-com:443/cluster-admin
+NOTE: the OperatorHub install always uses 'openshift-operators' -- ignoring operator namespace 'postgresql-operator-system'.
+OperatorHub package 'cloud-native-postgresql' found -- installing the operator via OLM (EDB's documented OpenShift method).
+
+== Setting up namespace 'openshift-operators' (operator) ==
+secret/edb-pull-secret created
+
+== Setting up namespace 'postgres-cluster' (cluster) ==
+namespace/postgres-cluster created
+secret/edb-pull-secret created
+
+== Creating backup credentials secret 'aws-creds' in 'postgres-cluster' ==
+secret/aws-creds created
+
+== Installing EDB Postgres® AI for CloudNativePG™ Cluster (PG4K) (version 1.30.2) into namespace 'openshift-operators' ==
+secret/postgresql-operator-pull-secret created
+Subscribing to channel 'stable-v1.30' (OLM installs the newest patch release of that channel).
+subscription.operators.coreos.com/cloud-native-postgresql created
+Waiting for OLM to install the operator (this can take a few minutes)...
+  [21:00:29] waiting for OLM to pick a version...
+  [21:00:40] waiting for OLM to pick a version...
+  [21:00:50] waiting for OLM to pick a version...
+  [21:01:02] cloud-native-postgresql.v1.30.2: Installing
+  [21:01:14] cloud-native-postgresql.v1.30.2: Succeeded
+Installed operator: cloud-native-postgresql.v1.30.2
+Waiting for the operator deployment to become ready...
+deployment "postgresql-operator-controller-manager" successfully rolled out
+
+== Deploying 'epas' (3 instance(s)) in 'postgres-cluster' ==
+cluster.postgresql.k8s.enterprisedb.io/epas created
+
+Watch it come up with: oc get cluster -n postgres-cluster -w
+
+==================================================================
+ Monitor and check your cluster
+==================================================================
+-- Connect to this cluster (copy & paste in any new terminal) --
+  oc login https://api.<cluster>.<id>.openshiftapps.com:443
+  oc get nodes
+
+-- Operator --
+  oc get deployment -n openshift-operators postgresql-operator-controller-manager
+  oc get pods -n openshift-operators
+  oc logs -n openshift-operators deployment/postgresql-operator-controller-manager -f
+
+-- Cluster / pods --
+  oc get cluster epas -n postgres-cluster
+  oc get pods -n postgres-cluster -L role
+  oc get pods -n postgres-cluster -L role -o wide     # NODE column = where each pod runs
+  oc describe cluster epas -n postgres-cluster
+  kubectl cnp status epas -n postgres-cluster
+  kubectl cnp status epas -n postgres-cluster --verbose
+
+-- Backups --
+  oc get backup -n postgres-cluster
+  kubectl cnp backup epas -n postgres-cluster --method=barmanObjectStore
+
+==================================================================
+ Installing kubectl-cnp
+==================================================================
+You may be prompted for your sudo password...
+Execution blocked: <user> does not have Admin rights
+
+No admin (sudo) rights here -- installing kubectl-cnp into ~/.local/bin instead.
+EnterpriseDB/kubectl-cnp info checking GitHub for latest tag
+EnterpriseDB/kubectl-cnp info found version: 1.30.2 for v1.30.2/darwin/arm64
+EnterpriseDB/kubectl-cnp info installed ~/.local/bin/kubectl-cnp
+kubectl-cnp installed: ~/.local/bin/kubectl-cnp
+
+==================================================================
+ Summary
+==================================================================
+Platform:           OpenShift (ROSA)
+Worker nodes:       3
+Operator:           EDB Postgres® AI for CloudNativePG™ Cluster (PG4K) 1.30.2
+Operand:            epas (docker.enterprisedb.com/k8s/edb-postgres-advanced:18.7-vector-ubi9)
+Operator namespace: openshift-operators
+Cluster namespace:  postgres-cluster
+Cluster name:       epas
+Instances:          3
+Backups:            enabled (barmanObjectStore, secret: aws-creds, dest: s3://<your-bucket>/<prefix>/epas)
+Plugin:             installed (kubectl cnp)
+Saved config:       ~/Documents/Automation/cnp/epas-rosa.cnpgd   (re-create with: cnpgd-forge --config ~/Documents/Automation/cnp/epas-rosa.cnpgd)
+Generated files:    /tmp/edb-installer.XXXXXX/cluster.yaml
+$ 
+

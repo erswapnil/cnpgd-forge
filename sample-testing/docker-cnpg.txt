@@ -1,0 +1,532 @@
+$ bash cnpgd-forge.sh --dry-run                                                                            
+== Checking prerequisites ==
+Working directory: /tmp/edb-installer.XXXXXX
+
+==================================================================
+ Step 1: EDB Repos 2.0 token
+==================================================================
+Get a token at: https://www.enterprisedb.com/repos/getting_started/get_your_token/
+
+Which token do you have?
+  1] Company token (normally has access to every EDB repository)
+  2] Individual token (access depends on your own subscription)
+Enter choice (1-2): 1
+Paste your EDB Repos 2.0 token (input is hidden): ********************************
+Token received: <token-masked>  (32 characters, company)
+
+Checking which repositories this token can access (one by one, this can take a minute)...
+
+  REPOSITORY                                     ACCESS
+  ---------------------------------------------- -----------
+  PG4K operator                                  accessible
+      k8s/edb-postgres-for-cloudnativepg
+  PGD4K operator                                 accessible
+      k8s/edb-postgres-for-cloudnativepg-global-cluster
+  EDB Postgres Advanced Server (EPAS)            accessible
+      k8s/edb-postgres-advanced
+  EDB Postgres Advanced Server (EPAS) for PGD    accessible
+      k8s/edb-postgres-advanced-pgd
+  PostgreSQL (EDB build)                         accessible
+      k8s/postgresql
+  PostgreSQL (EDB build) for PGD                 accessible
+      k8s/postgresql-pgd
+  EDB Postgres Extended Server (PGE)             accessible
+      k8s/edb-postgres-extended
+  EDB Postgres Extended Server (PGE) for PGD     accessible
+      k8s/edb-postgres-extended-pgd
+  CloudNativePG operator (community)             accessible
+  PostgreSQL (community operand)                 accessible
+
+This token can access 10 of 10 repositories (public community repos are always reachable).
+
+==================================================================
+ Step 2: target platform
+==================================================================
+
+Where should this be installed?
+  1] Docker (Kubernetes)
+  2] EC2 (Kubernetes)
+  3] OpenShift (CRC)
+  4] OpenShift (ROSA)
+Enter choice (1-4): 1
+kind cluster name [edb-lab]: 
+
+How many worker nodes do you want?
+  1] 1 worker node (default)
+  2] 2 worker nodes
+  3] 3 worker nodes
+  4] 4 worker nodes
+  5] 5 worker nodes
+  6] 6 worker nodes
+  7] 7 worker nodes
+Enter choice (1-7) [1]: 3
+
+==================================================================
+ Step 3: operator
+==================================================================
+
+Which operator do you want to install?
+  1] EDB Postgres® AI for CloudNativePG™ Cluster (PG4K)
+  2] CloudNativePG™ (CNPG)
+  3] EDB Postgres® AI for CloudNativePG™ Global Cluster (PGD4K)
+Enter choice (1-3): 2
+
+Fetching available versions for cnpg ...
+
+Available cnpg versions:
+  1] 1.30.1
+  2] 1.30.0
+  3] 1.29.3
+  4] 1.29.2
+  5] 1.29.1
+  6] 1.29.0
+  7] 1.28.4
+  8] 1.28.3
+  9] 1.28.2
+  10] 1.28.1
+  11] 1.28.0
+  12] 1.27.4
+  13] 1.27.3
+  14] 1.27.2
+  15] 1.27.1
+  16] 1.27.0
+  17] 1.26.3
+  18] 1.26.2
+  19] 1.26.1
+  20] 1.26.0
+  21] 1.25.4
+  22] 1.25.3
+  23] 1.25.2
+  24] 1.25.1
+  25] 1.25.0
+  26] 1.24.4
+  27] 1.24.3
+  28] 1.24.2
+  29] 1.24.1
+  30] 1.24.0
+  31] 1.23.6
+  32] 1.23.5
+  33] 1.23.4
+  34] 1.23.3
+  35] 1.23.2
+  36] 1.23.1
+  37] 1.23.0
+  38] 1.22.5
+  39] 1.22.4
+  40] 1.22.3
+  41] Enter a version/tag manually
+Enter choice (1-41): 1
+Selected operator version: 1.30.1
+
+==================================================================
+ Step 4: database / operand
+==================================================================
+
+Which Postgres flavor do you want to run in the cluster?
+  1] EDB Postgres® Advanced Server (EPAS)
+  2] Postgres (community)
+  3] EDB Postgres® Extended Server (PGE)
+Enter choice (1-3): 2
+
+Fetching available versions for postgresql ...
+
+Available major versions:
+  1] 19
+  2] 18
+  3] 17
+  4] 16
+  5] 15
+  6] 14
+  7] 13
+  8] 12
+  9] 11
+  10] 10
+  11] Enter a version/tag manually
+Enter choice (1-11): 1
+
+Available 19.x tags:
+  1] 19beta4-system-trixie
+  2] 19beta4-system-bookworm
+  3] 19beta4-standard-trixie
+  4] 19beta4-standard-bookworm
+  5] 19beta4-minimal-trixie
+  6] 19beta4-minimal-bookworm
+  7] 19beta4-<account-id>-system-trixie
+  8] 19beta4-<account-id>-system-bookworm
+  9] 19beta4-<account-id>-standard-trixie
+  10] 19beta4-<account-id>-standard-bookworm
+  11] 19beta4-<account-id>-minimal-trixie
+  12] 19beta4-<account-id>-minimal-bookworm
+  13] 19beta4-<account-id>-system-trixie
+  14] 19beta4-<account-id>-system-bookworm
+  15] 19beta4-<account-id>-standard-trixie
+  16] 19beta4-<account-id>-standard-bookworm
+  17] 19beta4-<account-id>-minimal-trixie
+  18] 19beta4-<account-id>-minimal-bookworm
+  19] 19beta3-system-trixie
+  20] 19beta3-system-bullseye
+  21] 19beta3-system-bookworm
+  22] 19beta3-standard-trixie
+  23] 19beta3-standard-bullseye
+  24] 19beta3-standard-bookworm
+  25] 19beta3-minimal-trixie
+  26] 19beta3-minimal-bullseye
+  27] 19beta3-minimal-bookworm
+  28] 19beta3-<account-id>-system-trixie
+  29] 19beta3-<account-id>-system-bookworm
+  30] 19beta3-<account-id>-standard-trixie
+  31] 19beta3-<account-id>-standard-bookworm
+  32] 19beta3-<account-id>-minimal-trixie
+  33] 19beta3-<account-id>-minimal-bookworm
+  34] 19beta3-<account-id>-system-trixie
+  35] 19beta3-<account-id>-system-bookworm
+  36] 19beta3-<account-id>-standard-trixie
+  37] 19beta3-<account-id>-standard-bookworm
+  38] 19beta3-<account-id>-minimal-trixie
+  39] 19beta3-<account-id>-minimal-bookworm
+  40] 19beta3-<account-id>-system-trixie
+  41] Enter a version/tag manually
+Enter choice (1-41): 1
+Selected operand image: ghcr.io/cloudnative-pg/postgresql:19beta4-system-trixie
+
+==================================================================
+ Step 5: operator namespace
+==================================================================
+By default, cnpg installs into its documented namespace: cnpg-system
+
+Install the operator into...
+  1] cnpg-system (documented default)
+  2] a specific namespace of my choosing
+Enter choice (1-2): 1
+
+==================================================================
+ Step 6: cluster details
+==================================================================
+Name for the new cluster [my-cluster]: 
+Number of instances/pods [3]: 3
+Namespace for the cluster [default]: 
+
+==================================================================
+ Step 7: backup configuration
+==================================================================
+
+Configure backups for this cluster?
+  1] Yes
+  2] No
+Enter choice (1-2): 1
+
+Backup method
+  1] barmanObjectStore (built-in, in-tree)
+  2] Barman Cloud Plugin (https://cloudnative-pg.io/plugin-barman-cloud/)
+Enter choice (1-2): 1
+Destination bucket/path (e.g. s3://my-bucket/path): s3://<your-bucket>/<prefix>/
+
+How should this get AWS credentials for S3?
+  1] Use my local AWS CLI's default credentials
+  2] Enter Access Key / Secret Key manually
+Enter choice (1-2): 2
+AWS ACCESS_KEY_ID: ********************
+  Received: AKIA****************
+AWS ACCESS_SECRET_KEY: ****************************************
+  Received: ************************
+Name for the credentials secret [aws-creds]: 
+Backups for 'my-cluster' will be stored under: s3://<your-bucket>/<prefix>/my-cluster
+
+Verifying S3 access (ListObjectsV2) with the provided credentials...
+S3 access check passed -- these credentials can list '<your-bucket>'.
+
+==================================================================
+ Step 8: kubectl plugin to manage the cluster
+==================================================================
+
+Install the kubectl-cnpg plugin to manage the cluster?
+  1] Yes
+  2] No
+Enter choice (1-2): 1
+
+==================================================================
+ Review
+==================================================================
+Token:              company  (<token-masked>)
+Platform:           Docker (Kubernetes)
+  kind cluster:     edb-lab (new: 1 control-plane + 3 worker node(s))
+Operator:           CloudNativePG™ (CNPG)
+                    version 1.30.1 -> namespace cnpg-system
+Operand:            ghcr.io/cloudnative-pg/postgresql:19beta4-system-trixie
+Cluster:            my-cluster x3 in namespace default
+Backups:            barmanObjectStore -> s3://<your-bucket>/<prefix>/my-cluster
+
+(--dry-run: nothing has been created or changed so far.)
+
+What would you like to do?
+  1] Yes, set it up now with these settings
+  2] Change a setting
+  3] Quit (nothing will be created)
+Enter choice (1-3): 2
+
+Which setting do you want to change?
+  1] EDB token
+  2] Platform and its options (region, nodes, worker count, ...)
+  3] Operator and version
+  4] Database flavor and version
+  5] Operator namespace
+  6] Cluster name / instances / namespace
+  7] Backup configuration
+  8] kubectl plugin
+  9] Back (change nothing)
+Enter choice (1-9): 6
+
+==================================================================
+ Step 6: cluster details
+==================================================================
+Name for the new cluster [my-cluster]: cnpg 
+Number of instances/pods [3]: 3
+Namespace for the cluster [default]: 
+
+==================================================================
+ Review
+==================================================================
+Token:              company  (<token-masked>)
+Platform:           Docker (Kubernetes)
+  kind cluster:     edb-lab (new: 1 control-plane + 3 worker node(s))
+Operator:           CloudNativePG™ (CNPG)
+                    version 1.30.1 -> namespace cnpg-system
+Operand:            ghcr.io/cloudnative-pg/postgresql:19beta4-system-trixie
+Cluster:            cnpg x3 in namespace default
+Backups:            barmanObjectStore -> s3://<your-bucket>/<prefix>/cnpg
+
+(--dry-run: nothing has been created or changed so far.)
+
+What would you like to do?
+  1] Yes, set it up now with these settings
+  2] Change a setting
+  3] Quit (nothing will be created)
+Enter choice (1-3): 1
+
+==================================================================
+ Provisioning: Docker (Kubernetes) -- kind
+==================================================================
+Creating kind cluster 'edb-lab' (1 control-plane + 3 worker node(s))...
+Creating cluster "edb-lab" ...
+ ✓ Ensuring node image (kindest/node:v1.35.0) 🖼
+ ✓ Preparing nodes 📦 📦 📦 📦  
+ ✓ Writing configuration 📜 
+ ✓ Starting control-plane 🕹️ 
+ ✓ Installing CNI 🔌 
+ ✓ Installing StorageClass 💾 
+ ✓ Joining worker nodes 🚜 
+Set kubectl context to "kind-edb-lab"
+You can now use your cluster with:
+
+kubectl cluster-info --context kind-edb-lab
+
+Thanks for using kind! 😊
+
+Using Kubernetes context: kind-edb-lab
+
+== Setting up namespace 'cnpg-system' (operator) ==
+namespace/cnpg-system created
+secret/edb-pull-secret created
+
+== Setting up namespace 'default' (cluster) ==
+secret/edb-pull-secret created
+
+== Creating backup credentials secret 'aws-creds' in 'default' ==
+secret/aws-creds created
+
+== Installing CloudNativePG™ (CNPG) (version 1.30.1) into namespace 'cnpg-system' ==
+namespace/cnpg-system serverside-applied
+customresourcedefinition.apiextensions.k8s.io/backups.postgresql.cnpg.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/clusterimagecatalogs.postgresql.cnpg.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/clusters.postgresql.cnpg.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/databaseroles.postgresql.cnpg.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/databases.postgresql.cnpg.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/failoverquorums.postgresql.cnpg.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/imagecatalogs.postgresql.cnpg.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/poolers.postgresql.cnpg.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/publications.postgresql.cnpg.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/scheduledbackups.postgresql.cnpg.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/subscriptions.postgresql.cnpg.io serverside-applied
+serviceaccount/cnpg-manager serverside-applied
+clusterrole.rbac.authorization.k8s.io/cnpg-database-editor-role serverside-applied
+clusterrole.rbac.authorization.k8s.io/cnpg-database-viewer-role serverside-applied
+clusterrole.rbac.authorization.k8s.io/cnpg-manager serverside-applied
+clusterrole.rbac.authorization.k8s.io/cnpg-publication-editor-role serverside-applied
+clusterrole.rbac.authorization.k8s.io/cnpg-publication-viewer-role serverside-applied
+clusterrole.rbac.authorization.k8s.io/cnpg-subscription-editor-role serverside-applied
+clusterrole.rbac.authorization.k8s.io/cnpg-subscription-viewer-role serverside-applied
+clusterrolebinding.rbac.authorization.k8s.io/cnpg-manager-rolebinding serverside-applied
+configmap/cnpg-default-monitoring serverside-applied
+service/cnpg-webhook-service serverside-applied
+deployment.apps/cnpg-controller-manager serverside-applied
+mutatingwebhookconfiguration.admissionregistration.k8s.io/cnpg-mutating-webhook-configuration serverside-applied
+validatingwebhookconfiguration.admissionregistration.k8s.io/cnpg-validating-webhook-configuration serverside-applied
+Waiting for the operator deployment to become ready...
+Waiting for deployment "cnpg-controller-manager" rollout to finish: 0 of 1 updated replicas are available...
+deployment "cnpg-controller-manager" successfully rolled out
+
+== Deploying 'cnpg' (3 instance(s)) in 'default' ==
+Warning: Native support for Barman Cloud backups and recovery is deprecated and will be completely removed in CloudNativePG 1.31.0. Found usage in: spec.backup.barmanObjectStore. Please migrate existing clusters to the new Barman Cloud Plugin to ensure a smooth transition.
+cluster.postgresql.cnpg.io/cnpg created
+
+Watch it come up with: kubectl get cluster -n default -w
+
+==================================================================
+ Monitor and check your cluster
+==================================================================
+-- Operator --
+  kubectl get deployment -n cnpg-system cnpg-controller-manager
+  kubectl get pods -n cnpg-system
+  kubectl logs -n cnpg-system deployment/cnpg-controller-manager -f
+
+-- Cluster / pods --
+  kubectl get cluster cnpg -n default
+  kubectl get pods -n default -L role
+  kubectl describe cluster cnpg -n default
+  kubectl cnpg status cnpg -n default
+  kubectl cnpg status cnpg -n default --verbose
+
+-- Backups --
+  kubectl get backup -n default
+  kubectl cnpg backup cnpg -n default --method=barmanObjectStore
+
+==================================================================
+ Installing kubectl-cnpg
+==================================================================
+You may be prompted for your sudo password...
+
+
+Launch with elevated privileges
+
+cloudnative-pg/cloudnative-pg info checking GitHub for latest tag
+cloudnative-pg/cloudnative-pg info found version: 1.30.1 for v1.30.1/darwin/arm64
+cloudnative-pg/cloudnative-pg info installed /usr/local/bin/kubectl-cnpg
+
+==================================================================
+ Summary
+==================================================================
+Platform:           Docker (Kubernetes) (kind: edb-lab)
+Worker nodes:       3
+Operator:           CloudNativePG™ (CNPG) 1.30.1
+Operand:            postgresql (ghcr.io/cloudnative-pg/postgresql:19beta4-system-trixie)
+Operator namespace: cnpg-system
+Cluster namespace:  default
+Cluster name:       cnpg
+Instances:          3
+Backups:            enabled (barmanObjectStore, secret: aws-creds, dest: s3://<your-bucket>/<prefix>/cnpg)
+Plugin:             installed (kubectl cnpg)
+Generated files:    /tmp/edb-installer.XXXXXX/cluster.yaml
+                    /tmp/edb-installer.XXXXXX/operator-final.yaml
+$ 
+
+
+
+
+
+results:
+
+$ kubectl get pods  
+NAME     READY   STATUS    RESTARTS   AGE
+cnpg-1   1/1     Running   0          27m
+cnpg-2   1/1     Running   0          25m
+cnpg-3   1/1     Running   0          24m
+$ 
+$ kubectl get deployments
+No resources found in default namespace.
+$ kubectl get deployments -A
+NAMESPACE            NAME                      READY   UP-TO-DATE   AVAILABLE   AGE
+cnpg-system          cnpg-controller-manager   1/1     1            1           29m
+kube-system          coredns                   2/2     2            2           29m
+local-path-storage   local-path-provisioner    1/1     1            1           29m
+$ 
+$ kubectl cnpg status cnpg
+Cluster Summary
+Name                     default/cnpg
+System ID:               7694272599824109596
+PostgreSQL Image:        ghcr.io/cloudnative-pg/postgresql:19beta4-system-trixie
+Primary instance:        cnpg-1
+Primary promotion time:  2026-10-08 12:27:27 +0000 UTC (27m32s)
+Status:                  Cluster in healthy state 
+Instances:               3
+Ready instances:         3
+Size:                    144M
+Current Write LSN:       0/07000060 (Timeline: 1 - WAL File: 000000010000000000000007)
+
+Continuous Backup status
+First Point of Recoverability:  Not Available
+Working WAL archiving:          OK
+WALs waiting to be archived:    0
+Last Archived WAL:              000000010000000000000006   @   2026-10-08T12:35:35.016546Z
+Last Failed WAL:                -
+
+Streaming Replication status
+Replication Slots Enabled
+Name    Sent LSN    Write LSN   Flush LSN   Replay LSN  Write Lag  Flush Lag  Replay Lag  State      Sync State  Sync Priority  Replication Slot
+----    --------    ---------   ---------   ----------  ---------  ---------  ----------  -----      ----------  -------------  ----------------
+cnpg-2  0/07000060  0/07000060  0/07000060  0/07000060  00:00:00   00:00:00   00:00:00    streaming  async       0              active
+cnpg-3  0/07000060  0/07000060  0/07000060  0/07000060  00:00:00   00:00:00   00:00:00    streaming  async       0              active
+
+Instances status
+Name    Current LSN  Replication role  Status  QoS         Manager Version  Node
+----    -----------  ----------------  ------  ---         ---------------  ----
+cnpg-1  0/07000060   Primary           OK      BestEffort  1.30.1           edb-lab-worker2
+cnpg-2  0/07000060   Standby (async)   OK      BestEffort  1.30.1           edb-lab-worker
+cnpg-3  0/07000060   Standby (async)   OK      BestEffort  1.30.1           edb-lab-worker3
+
+$ 
+
+
+
+
+$ kubectl cnpg backup cnpg -n default --method=barmanObjectStore
+backup/cnpg-20261008130022 created
+$ kubectl get backup -n default -w
+NAME                  AGE   CLUSTER   METHOD              PHASE     ERROR
+cnpg-20261008130022   5s    cnpg      barmanObjectStore   running   
+cnpg-20261008130022   25s   cnpg      barmanObjectStore   completed   
+^Z
+zsh: suspended  kubectl get backup -n default -w
+$ kubectl get backup -n default   
+NAME                  AGE   CLUSTER   METHOD              PHASE       ERROR
+cnpg-20261008130022   34s   cnpg      barmanObjectStore   completed   
+$ 
+
+
+$ aws s3 ls s3://<your-bucket>/<prefix>/ --recursive
+
+2026-09-17 19:35:08          0 <prefix>/
+2026-10-08 18:30:44       1438 <prefix>/cnpg/cnpg/base/20261008T130023/backup.info
+2026-10-08 18:30:26   34232320 <prefix>/cnpg/cnpg/base/20261008T130023/data.tar
+2026-10-08 17:57:31   16777216 <prefix>/cnpg/cnpg/wals/0000000100000000/000000010000000000000001
+2026-10-08 17:58:56   16777216 <prefix>/cnpg/cnpg/wals/0000000100000000/000000010000000000000002
+2026-10-08 17:59:09   16777216 <prefix>/cnpg/cnpg/wals/0000000100000000/000000010000000000000003
+2026-10-08 17:59:19        341 <prefix>/cnpg/cnpg/wals/0000000100000000/000000010000000000000003.00000028.backup
+2026-10-08 18:00:22   16777216 <prefix>/cnpg/cnpg/wals/0000000100000000/000000010000000000000004
+2026-10-08 18:00:48   16777216 <prefix>/cnpg/cnpg/wals/0000000100000000/000000010000000000000005
+2026-10-08 18:01:02        341 <prefix>/cnpg/cnpg/wals/0000000100000000/000000010000000000000005.00000028.backup
+2026-10-08 18:05:26   16777216 <prefix>/cnpg/cnpg/wals/0000000100000000/000000010000000000000006
+$ 
+
+
+$ aws s3 ls s3://<your-bucket>/<prefix>/cnpg/ --recursive --human-readable --summarize
+2026-10-08 18:30:44    1.4 KiB <prefix>/cnpg/cnpg/base/20261008T130023/backup.info
+2026-10-08 18:30:26   32.6 MiB <prefix>/cnpg/cnpg/base/20261008T130023/data.tar
+2026-10-08 17:57:31   16.0 MiB <prefix>/cnpg/cnpg/wals/0000000100000000/000000010000000000000001
+2026-10-08 17:58:56   16.0 MiB <prefix>/cnpg/cnpg/wals/0000000100000000/000000010000000000000002
+2026-10-08 17:59:09   16.0 MiB <prefix>/cnpg/cnpg/wals/0000000100000000/000000010000000000000003
+2026-10-08 17:59:19  341 Bytes <prefix>/cnpg/cnpg/wals/0000000100000000/000000010000000000000003.00000028.backup
+2026-10-08 18:00:22   16.0 MiB <prefix>/cnpg/cnpg/wals/0000000100000000/000000010000000000000004
+2026-10-08 18:00:48   16.0 MiB <prefix>/cnpg/cnpg/wals/0000000100000000/000000010000000000000005
+2026-10-08 18:01:02  341 Bytes <prefix>/cnpg/cnpg/wals/0000000100000000/000000010000000000000005.00000028.backup
+2026-10-08 18:05:26   16.0 MiB <prefix>/cnpg/cnpg/wals/0000000100000000/000000010000000000000006
+
+Total Objects: 10
+   Total Size: 128.6 MiB
+$ 
+
+
+
+kind delete cluster --name edb-lab
+
+
+
