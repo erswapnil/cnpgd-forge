@@ -10,9 +10,9 @@ This is a personal helper script. It is not an official EDB product and it is no
 
 ## What has been tested
 
-I have run the Docker, EC2 and OpenShift CRC flows end to end. Docker was tested with CNPG on three worker nodes, EC2 with PG4K on three worker nodes with backups to S3, and CRC with PG4K installed through OperatorHub. The details are in [docs/testing.md](docs/testing.md), and what the output looks like is in [docs/sample-results.md](docs/sample-results.md).
+I have run the Docker, EC2, OpenShift CRC and ROSA flows end to end. Docker was tested with CNPG on three worker nodes, EC2 with PG4K on three worker nodes with backups to S3, and CRC with PG4K installed through OperatorHub. On ROSA I tested PG4K with S3 backups and a three-node PGD4K group, both on an existing cluster. The details are in [docs/testing.md](docs/testing.md), and what the output looks like is in [docs/sample-results.md](docs/sample-results.md).
 
-ROSA is implemented but I have not run it on a live ROSA account yet, so please treat it as a preview. The same is true for PGD4K on every platform. When those runs are done, the results will go into the testing page and the changelog. I would rather say that plainly now than have anyone find out halfway through a setup.
+Two gaps remain. Creating a brand new ROSA cluster from the script has not been run yet, only the existing-cluster path. PGD4K has only been tested on ROSA, not yet on Docker, EC2 or CRC. I would rather say that plainly than have anyone find out halfway through a setup.
 
 ## Installing it
 
@@ -79,7 +79,7 @@ On EC2, it creates RHEL instances and builds a kubeadm cluster on them. The regi
 
 On OpenShift CRC, PG4K is installed through OperatorHub, which is the method EDB documents for OpenShift. CNPG and PGD4K are installed from their manifests. CRC runs a single node, so asking for more workers has no effect and all instances share that node. Please do not deploy the cluster into the `default` project. Pods fail there with `Permission denied`, because OpenShift does not assign a UID range in its system projects. The script defaults to a project called `postgres-cluster` and warns you if you pick a system project.
 
-On ROSA, the script can use an existing cluster or create a new one with a hosted control plane. It needs at least two compute nodes. If your terminal is already logged in to the cluster with `oc`, the script offers to use that login first, so you are not asked for the cluster-admin password again. If a login fails, it goes back to the login options instead of stopping. As I said above, this is the part that is still being tested.
+On ROSA, the script can use an existing cluster or create a new one with a hosted control plane. It needs at least two compute nodes. If your terminal is already logged in to the cluster with `oc`, the script offers to use that login first, so you are not asked for the cluster-admin password again. If a login fails, it goes back to the login options instead of stopping. PGD4K is installed from its manifest here, because the ROSA catalog has no PGD package. On OpenShift, `oc exec ... psql` fails with `Peer authentication failed` because the pod runs as a random UID, so connect over TCP with the app password instead, for example `psql -h localhost -U app -d app`.
 
 ## If something goes wrong
 

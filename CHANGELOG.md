@@ -11,7 +11,7 @@ Check what you run with `./cnpgd-forge.sh --version`.
 
 ## [Unreleased]
 
-- ROSA: end-to-end validation on a live ROSA account is in progress; results will be listed here.
+Nothing yet.
 
 ## [1.1.0] - 2026-12-05
 
@@ -26,6 +26,11 @@ Check what you run with `./cnpgd-forge.sh --version`.
   and your public IP is detected again. `--no-save-config` turns the file off.
 - Install: repository is public; `install.sh` downloads with short timeouts and falls
   back to `git clone`. README rewritten; `docs/sample-results.md` added.
+
+### Tested
+- **OpenShift ROSA (HCP)**: PG4K through OperatorHub with S3 backups, and PGD4K
+  from the manifest with a 3-node group, both on an existing cluster. Details in
+  `docs/testing.md`.
 
 ### Fixed
 - **ROSA login no longer ends the run.** A failed login (wrong password, a cluster-admin that

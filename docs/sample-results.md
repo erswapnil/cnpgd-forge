@@ -268,4 +268,33 @@ Use a normal project for the cluster, not `default`; see
 
 ## ROSA and PGD4K
 
-Not yet tested. Samples will be added here once those runs are recorded.
+Both were run on an existing ROSA HCP cluster with script 1.1.0 (2026-12-05).
+
+PG4K, installed through OperatorHub, three instances spread over three nodes:
+
+```
+$ oc get cluster epas -n postgres-cluster
+NAME   AGE    INSTANCES   READY   STATUS                     PRIMARY
+epas   4m5s   3           3       Cluster in healthy state   epas-1
+
+$ oc get backup -A
+NAMESPACE          NAME                  CLUSTER   METHOD              PHASE
+postgres-cluster   epas-20261205153628   epas      barmanObjectStore   completed
+```
+
+PGD4K, three data nodes, installed from the manifest:
+
+```
+$ oc get pgdgroups -n postgres-cluster
+NAME    DATA INSTANCES   WITNESS INSTANCES   PHASE
+pgd4k   3                0                   PGDGroup - Healthy
+
+$ oc get cluster -n postgres-cluster
+NAME      INSTANCES   READY   STATUS
+epas      3           3       Cluster in healthy state
+pgd4k-1   1           1       Cluster in healthy state
+pgd4k-2   1           1       Cluster in healthy state
+pgd4k-3   1           1       Cluster in healthy state
+```
+
+PGD4K on Docker, EC2 and CRC has not been run yet.
