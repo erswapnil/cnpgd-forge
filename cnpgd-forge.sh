@@ -31,8 +31,8 @@
 
 set -u -o pipefail
 
-CNPGD_FORGE_VERSION="1.0.0"
-CNPGD_FORGE_RELEASED="2026-11-30"
+CNPGD_FORGE_VERSION="1.1.0"
+CNPGD_FORGE_RELEASED="2026-12-05"
 
 # ---------------------------------------------------------------------------
 # Official product names
@@ -48,8 +48,24 @@ NAME_PGD4K="EDB Postgres® AI for CloudNativePG™ Global Cluster (PGD4K)"
 
 OPERATOR_NAMESPACE_OVERRIDE=""
 DRY_RUN="no"
+CONFIG_FILE=""
+SAVE_CONFIG="yes"
+REPLAY_BACKUP="no"
 while [ $# -gt 0 ]; do
   case "$1" in
+    --config|--from-config)
+      CONFIG_FILE="${2:-}"
+      [ -n "$CONFIG_FILE" ] || { echo "--config needs a file name"; exit 1; }
+      shift 2
+      ;;
+    --config=*|--from-config=*)
+      CONFIG_FILE="${1#*=}"
+      shift
+      ;;
+    --no-save-config)
+      SAVE_CONFIG="no"
+      shift
+      ;;
     --operator-namespace)
       OPERATOR_NAMESPACE_OVERRIDE="${2:-}"
       shift 2
@@ -72,7 +88,12 @@ while [ $# -gt 0 ]; do
       exit 0
       ;;
     -h|--help)
-      echo "Usage: $0 [--operator-namespace <namespace>] [--dry-run] [--version]"
+      echo "Usage: $0 [--operator-namespace <namespace>] [--dry-run] [--config <file>] [--no-save-config] [--version]"
+      echo "  --config <file>       Re-create a setup from a saved configuration file (<cluster>-<platform>.cnpgd,"
+      echo "                        written next to where you run this after every setup). Secrets are never"
+      echo "                        saved, so you are asked for the token and credentials again, and whether to"
+      echo "                        keep the same cluster name and backup location."
+      echo "  --no-save-config      Do not write the configuration file."
       echo "  --operator-namespace  Install the operator into this namespace instead of"
       echo "                        the documented default (postgresql-operator-system /"
       echo "                        cnpg-system / pgd-operator-system). You'll be asked"
@@ -1149,12 +1170,6 @@ OPERATOR_VERSION="$CHOSEN_ITEM"
 echo "Selected operator version: $OPERATOR_VERSION"
 }
 
-step_operand() {
-banner "Step 4: database / operand"
-
-IS_PGD="no"
-[ "$OPERATOR" = "pgd4k" ] && IS_PGD="yes"
-
 set_operand_vars() { # uses OPERAND_INDEX
   case "$OPERAND_INDEX" in
     1)
@@ -1190,6 +1205,12 @@ set_operand_vars() { # uses OPERAND_INDEX
       ;;
   esac
 }
+
+step_operand() {
+banner "Step 4: database / operand"
+
+IS_PGD="no"
+[ "$OPERATOR" = "pgd4k" ] && IS_PGD="yes"
 
 while true; do
   choose_from_menu "Which Postgres flavor do you want to run in the cluster?" \
@@ -1270,6 +1291,8 @@ ask_cluster_namespace
 }
 
 step_backup() {
+  local replay="$REPLAY_BACKUP" pre_method="${BACKUP_METHOD:-}" pre_dest="${BACKUP_DEST_PATH_INPUT:-}" pre_secret="${BACKUP_SECRET_NAME:-}"
+  REPLAY_BACKUP="no"
   BACKUP_DEST_PATH_INPUT=""
 BACKUP_ENABLED="no"
 BACKUP_METHOD=""          # barmanObjectStore | plugin
@@ -1282,20 +1305,28 @@ BACKUP_OBJECTSTORE_NAME=""
 
 if [ "$OPERATOR" != "pgd4k" ]; then
   banner "Step 7: backup configuration"
-  choose_from_menu "Configure backups for this cluster?" "Yes" "No"
+  if [ "$replay" = "yes" ]; then CHOSEN_INDEX=1; else choose_from_menu "Configure backups for this cluster?" "Yes" "No"; fi
   if [ "$CHOSEN_INDEX" = "1" ]; then
     BACKUP_ENABLED="yes"
 
-    choose_from_menu "Backup method" \
-      "barmanObjectStore (built-in, in-tree)" \
-      "Barman Cloud Plugin (https://cloudnative-pg.io/plugin-barman-cloud/)"
+    if [ "$replay" = "yes" ]; then
+      CHOSEN_INDEX=1; [ "$pre_method" = "plugin" ] && CHOSEN_INDEX=2
+    else
+      choose_from_menu "Backup method" \
+        "barmanObjectStore (built-in, in-tree)" \
+        "Barman Cloud Plugin (https://cloudnative-pg.io/plugin-barman-cloud/)"
+    fi
     if [ "$CHOSEN_INDEX" = "1" ]; then
       BACKUP_METHOD="barmanObjectStore"
     else
       BACKUP_METHOD="plugin"
     fi
 
-    BACKUP_DEST_PATH_INPUT="$(ask "Destination bucket/path (e.g. s3://my-bucket/path)")"
+    if [ "$replay" = "yes" ]; then
+      BACKUP_DEST_PATH_INPUT="$pre_dest"
+    else
+      BACKUP_DEST_PATH_INPUT="$(ask "Destination bucket/path (e.g. s3://my-bucket/path)")"
+    fi
 
     # Retyping/pasting long-lived AWS keys by hand is exactly where things
     # keep going wrong (typos, stale/rotated keys, terminal paste quirks).
@@ -1360,7 +1391,7 @@ if [ "$OPERATOR" != "pgd4k" ]; then
       echo "  Received: $(mask_secret "$BACKUP_SESSION_TOKEN")"
     fi
 
-    BACKUP_SECRET_NAME="$(ask "Name for the credentials secret" "aws-creds")"
+    BACKUP_SECRET_NAME="$(ask "Name for the credentials secret" "${pre_secret:-aws-creds}")"
 
     # Each cluster gets its own folder under the given path, named after the
     # cluster itself.
@@ -1539,18 +1570,233 @@ chain_operator() {
 }
 
 # ---------------------------------------------------------------------------
+# Saved configuration: write the (non-secret) answers to <cluster>-<platform>.cnpgd
+# next to where you run the script, and re-create a setup from such a file.
+# Tokens, AWS keys, passwords and backup credentials are NEVER written.
+# ---------------------------------------------------------------------------
+
+CONFIG_KEYS="PLATFORM_INDEX WORKER_NODES OPERATOR_INDEX OPERATOR_VERSION OPERAND_INDEX OPERAND_VERSION \
+OPERATOR_NAMESPACE CLUSTER_NAME INSTANCES CLUSTER_NAMESPACE BACKUP_ENABLED BACKUP_METHOD \
+BACKUP_DEST_PATH_INPUT BACKUP_SECRET_NAME INSTALL_PLUGIN KIND_NAME AWS_REGION AWS_REGION_LABEL \
+EC2_PREFIX EC2_RHEL_VERSION EC2_AMI EC2_ROOT_DEV EC2_INSTANCE_TYPE EC2_VCPU EC2_MEM_MIB \
+EC2_KUBEADM_IGNORE EC2_DISK_GB EC2_KEY_NAME EC2_PEM_PATH EC2_SG_ID EC2_SG_NAME \
+EC2_ACCESS_CIDR EC2_TAG_K EC2_TAG_V EC2_OFFICE_TAG EC2_OWNER_EMAIL EC2_OWNER_NAME EC2_VPC_ID K8S_MINOR"
+
+SAVED_CONFIG_PATH=""
+
+save_config() { # save_config quiet|final
+  [ "$SAVE_CONFIG" = "yes" ] || return 0
+  local mode="${1:-quiet}" safe dir f k v
+  safe="$(printf '%s' "${CLUSTER_NAME:-cluster}" | tr -c 'A-Za-z0-9._-' '-')"
+  dir="$PWD"; [ -w "$dir" ] || dir="$HOME"
+  f="$dir/${safe}-${PLATFORM}.cnpgd"
+  {
+    echo "# cnpgd-forge saved configuration (no secrets are stored in this file)"
+    echo "# platform: $PLATFORM_LABEL   operator: $OPERATOR   cluster: ${CLUSTER_NAME:-}"
+    echo "# written by cnpgd-forge $CNPGD_FORGE_VERSION on $(date '+%Y-%m-%d %H:%M:%S')"
+    echo "# re-create with:  cnpgd-forge --config $(basename "$f")"
+    for k in $CONFIG_KEYS; do
+      eval "v=\"\${$k:-}\""
+      # a security group created by this run exists from now on: remember it as an existing one
+      if [ "$k" = "EC2_SG_ID" ] && [ "${EC2_SG_MODE:-}" = "new" ] && [ -n "${EC2_SG_NEW_ID:-}" ]; then v="$EC2_SG_NEW_ID"; fi
+      if [ "$k" = "EC2_SG_NAME" ] && [ "${EC2_SG_MODE:-}" = "new" ] && [ -n "${EC2_SG_NEW_NAME:-}" ]; then v="$EC2_SG_NEW_NAME"; fi
+      if [ -n "$v" ]; then printf '%s=%s\n' "$k" "$v"; fi
+    done
+    true
+  } > "$f.tmp" 2>/dev/null && mv "$f.tmp" "$f" && chmod 600 "$f" 2>/dev/null
+  if [ -f "$f" ]; then
+    SAVED_CONFIG_PATH="$f"
+    if [ "$mode" = "quiet" ]; then
+      echo ""
+      echo "Configuration saved: $f"
+      echo "(no secrets inside; re-create this setup later with:  cnpgd-forge --config $(basename "$f"))"
+    fi
+  fi
+  return 0
+}
+
+load_config() { # load_config file -> sets the saved variables (only known names are accepted)
+  local f="$1" line k v
+  [ -r "$f" ] || die "Configuration file not found or not readable: $f"
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in ''|\#*) continue ;; esac
+    k="${line%%=*}"; v="${line#*=}"
+    case " $CONFIG_KEYS " in
+      *" $k "*) printf -v "$k" '%s' "$v" ;;
+    esac
+  done < "$f"
+  [ -n "${PLATFORM_INDEX:-}" ] && [ -n "${OPERATOR_INDEX:-}" ] || die "$f does not look like a cnpgd-forge configuration file."
+}
+
+replay_from_config() {
+  load_config "$CONFIG_FILE"
+  banner "Re-creating a setup from: $CONFIG_FILE"
+
+  step_token
+
+  # --- platform -------------------------------------------------------------
+  KUBECTL="kubectl"; IS_OPENSHIFT="no"; AWS_REGION_CHOSEN="no"
+  KIND_REUSE="no"; EC2_SG_MODE="existing"; EC2_KEY_MODE="existing"
+  EC2_SG_EXTRA_ID=""; EC2_SG_NEW_ID=""; EC2_SG_NEW_NAME=""; EC2_SG_ADD_RULES="yes"
+  case "$PLATFORM_INDEX" in
+    1) PLATFORM="docker"; PLATFORM_LABEL="Docker (Kubernetes)" ;;
+    2) PLATFORM="ec2";    PLATFORM_LABEL="EC2 (Kubernetes)" ;;
+    3) PLATFORM="crc";    PLATFORM_LABEL="OpenShift (CRC)";  IS_OPENSHIFT="yes" ;;
+    4) PLATFORM="rosa";   PLATFORM_LABEL="OpenShift (ROSA)"; IS_OPENSHIFT="yes" ;;
+    *) die "Unknown platform in $CONFIG_FILE." ;;
+  esac
+  [ "$IS_OPENSHIFT" = "yes" ] && KUBECTL="oc"
+  WORKER_NODES="${WORKER_NODES:-1}"
+
+  # --- operator and database --------------------------------------------------
+  set_operator_vars
+  IS_PGD="no"; [ "$OPERATOR" = "pgd4k" ] && IS_PGD="yes"
+  set_operand_vars
+  OPERAND_IMAGE="${OPERAND_REPO}:${OPERAND_VERSION}"
+  [ -n "$OPERATOR_NAMESPACE_OVERRIDE" ] && OPERATOR_NAMESPACE="$OPERATOR_NAMESPACE_OVERRIDE"
+  [ -n "${OPERATOR_NAMESPACE:-}" ] || OPERATOR_NAMESPACE="$OPERATOR_DEFAULT_NS"
+  PLUGIN_CMD="kubectl cnp"; PLUGIN_LABEL="kubectl-cnp"
+  [ "$OPERATOR" = "cnpg" ] && { PLUGIN_CMD="kubectl cnpg"; PLUGIN_LABEL="kubectl-cnpg"; }
+  INSTALL_PLUGIN="${INSTALL_PLUGIN:-no}"
+  [ "$OPERATOR" = "pgd4k" ] && { BACKUP_ENABLED="no"; INSTALL_PLUGIN="no"; }
+  BACKUP_ENABLED="${BACKUP_ENABLED:-no}"
+
+  echo ""
+  echo "Saved settings: $PLATFORM_LABEL, $OPERATOR_NAME $OPERATOR_VERSION,"
+  echo "                $OPERAND_IMAGE, cluster '$CLUSTER_NAME' x$INSTANCES in '$CLUSTER_NAMESPACE'."
+  if ! repo_has_access "$OPERATOR_REPO" "$OPERATOR_PUBLIC" || ! repo_has_access "$OPERAND_REPO" "$OPERAND_PUBLIC"; then
+    echo ""
+    echo "This token can't reach the operator or database image saved in the file -- please pick again."
+    chain_operator
+  fi
+
+  # --- same cluster name / backup location, or new ----------------------------
+  local saved_name="$CLUSTER_NAME" saved_dest="${BACKUP_DEST_PATH_INPUT:-}"
+  MENU_DEFAULT=1 choose_from_menu "Cluster name:" \
+    "Use the same cluster name ($saved_name)" \
+    "Use a new cluster name"
+  if [ "$CHOSEN_INDEX" = "2" ]; then
+    CLUSTER_NAME="$(ask "New cluster name")"
+    [ -n "$CLUSTER_NAME" ] || CLUSTER_NAME="$saved_name"
+  fi
+  if [ "$BACKUP_ENABLED" = "yes" ]; then
+    MENU_DEFAULT=1 choose_from_menu "Backup location:" \
+      "Use the same location (${saved_dest%/}/$CLUSTER_NAME)" \
+      "Use a different bucket/path"
+    if [ "$CHOSEN_INDEX" = "2" ]; then
+      BACKUP_DEST_PATH_INPUT="$(ask "Destination bucket/path (e.g. s3://my-bucket/path)")"
+      [ -n "$BACKUP_DEST_PATH_INPUT" ] || BACKUP_DEST_PATH_INPUT="$saved_dest"
+    elif [ "$CLUSTER_NAME" = "$saved_name" ]; then
+      echo "NOTE: same cluster name and same backup location. If the earlier cluster's backups are"
+      echo "      still there, the new cluster would write into the same folder. Use a new name or a"
+      echo "      different path to keep them apart (you can still change it on the review screen)."
+    fi
+  fi
+
+  # --- platform-specific preparation (read-only; secrets are asked again) -------
+  case "$PLATFORM" in
+    docker)
+      brew_install_or_die kind kind
+      brew_install_or_die docker docker
+      docker info >/dev/null 2>&1 || die "The Docker daemon isn't running. Start Docker Desktop / Colima / Rancher Desktop and re-run."
+      local kn
+      kn="$(ask "kind cluster name" "${KIND_NAME:-edb-lab}")"
+      KIND_NAME="${kn#kind-}"
+      if kind get clusters 2>/dev/null | grep -qx "$KIND_NAME"; then
+        KIND_REUSE="yes"
+        WORKER_NODES="$(kind get nodes --name "$KIND_NAME" 2>/dev/null | grep -c worker)"
+        echo "kind cluster '$KIND_NAME' already exists -- it will be reused as-is ($WORKER_NODES worker node(s))."
+      fi
+      ;;
+    crc)
+      brew_install_or_die kubectl kubernetes-cli
+      crc_check_running
+      have oc || eval "$(crc oc-env 2>/dev/null)"
+      brew_install_or_die oc openshift-cli
+      WORKER_NODES=1
+      ;;
+    rosa)
+      brew_install_or_die rosa rosa-cli
+      brew_install_or_die oc openshift-cli
+      brew_install_or_die aws awscli
+      apply_worker_rules
+      ;;
+    ec2)
+      brew_install_or_die aws awscli
+      have ssh || die "ssh is required for the EC2 flow."
+      [ -n "${AWS_REGION:-}" ] && AWS_REGION_CHOSEN="yes"
+      [ -n "${AWS_REGION_LABEL:-}" ] || AWS_REGION_LABEL="${AWS_REGION:-}"
+      collect_aws_credentials
+      EC2_PREFIX="$(ask "Name prefix for the EC2 nodes" "${EC2_PREFIX:-edb-k8s-${USER:-user}}")"
+      EC2_PREFIX="$(printf '%s' "$EC2_PREFIX" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9\n-' '-')"
+      # RHEL image
+      if [ -z "${EC2_AMI:-}" ] || ! awsc ec2 describe-images --image-ids "$EC2_AMI" >/dev/null 2>&1; then
+        echo "The saved RHEL image is not available any more -- please pick again."
+        ec2_pick_rhel
+      fi
+      [ -n "${EC2_ROOT_DEV:-}" ] || EC2_ROOT_DEV="/dev/sda1"
+      [ -n "${EC2_INSTANCE_TYPE:-}" ] || ec2_pick_type
+      EC2_VCPU="${EC2_VCPU:-2}"; EC2_MEM_MIB="${EC2_MEM_MIB:-4096}"
+      # your IP changes between networks: detect it again
+      local ip
+      ip="$(curl -s --max-time 8 https://checkip.amazonaws.com 2>/dev/null | tr -d '[:space:]')"
+      if echo "$ip" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' && [ "${EC2_ACCESS_CIDR:-}" != "$ip/32" ]; then
+        echo "Your public IP is now $ip (the file has ${EC2_ACCESS_CIDR:-none})."
+        MENU_DEFAULT=1 choose_from_menu "Allow SSH (22) and the Kubernetes API (6443) from:" \
+          "$ip/32 (this machine, recommended)" "Keep the saved ${EC2_ACCESS_CIDR:-value}"
+        [ "$CHOSEN_INDEX" = "1" ] && EC2_ACCESS_CIDR="$ip/32"
+      fi
+      [ -n "${EC2_ACCESS_CIDR:-}" ] || ec2_pick_key_and_ip
+      # key pair
+      if [ -n "${EC2_KEY_NAME:-}" ] && awsc ec2 describe-key-pairs --key-names "$EC2_KEY_NAME" >/dev/null 2>&1; then
+        EC2_KEY_MODE="existing"
+        [ -f "${EC2_PEM_PATH:-/nonexistent}" ] || ec2_pick_pem_path "$EC2_KEY_NAME"
+      else
+        echo "The saved key pair '${EC2_KEY_NAME:-}' does not exist in $AWS_REGION -- please pick again."
+        ec2_pick_key_and_ip
+      fi
+      # security group
+      EC2_VPC_ID="$(awsc ec2 describe-vpcs --filters Name=isDefault,Values=true --query 'Vpcs[0].VpcId' --output text 2>/dev/null)"
+      if [ -n "${EC2_SG_ID:-}" ] && awsc ec2 describe-security-groups --group-ids "$EC2_SG_ID" >/dev/null 2>&1; then
+        EC2_SG_MODE="existing"; EC2_SG_ADD_RULES="yes"
+      else
+        echo "The saved security group is not available -- please pick again."
+        ec2_pick_sg
+      fi
+      EC2_DISK_GB="${EC2_DISK_GB:-20}"
+      [ -n "${EC2_TAG_K:-}" ] || ec2_pick_tag
+      [ -n "${EC2_OWNER_EMAIL:-}" ] || ec2_pick_owner
+      EC2_OWNER_NAME="${EC2_OWNER_NAME:-${EC2_OWNER_EMAIL%%@*}}"
+      K8S_MINOR="${K8S_MINOR:-v1.33}"
+      ;;
+  esac
+
+  # --- backup credentials (the only part of the backup setup that is asked again) ---
+  if [ "$BACKUP_ENABLED" = "yes" ]; then
+    REPLAY_BACKUP="yes"
+    step_backup
+  else
+    BACKUP_METHOD=""; BACKUP_DEST_PATH=""
+  fi
+}
+
+# ---------------------------------------------------------------------------
 # Ask everything once, then review (with the option to change any answer)
 # ---------------------------------------------------------------------------
 
 SET_OPERATOR_VARS_DEFINED=yes
-step_token
-step_platform
-step_operator
-step_operand
-step_namespace
-step_cluster
-step_backup
-step_plugin
+if [ -n "$CONFIG_FILE" ]; then
+  replay_from_config
+else
+  step_token
+  step_platform
+  step_operator
+  step_operand
+  step_namespace
+  step_cluster
+  step_backup
+  step_plugin
+fi
 
 while true; do
   derive_backup
@@ -1655,6 +1901,8 @@ while true; do
 done
 
 
+save_config quiet
+
 # ===========================================================================
 # PROVISIONING -- from here on, things are actually created
 # ===========================================================================
@@ -1724,44 +1972,118 @@ rosa_wait_ready() { # rosa_wait_ready name
 }
 
 rosa_oc_login() { # rosa_oc_login cluster_name api_url
-  local name="$1" api="$2" u p t out
-  choose_from_menu "How do you want to log in to the cluster?" \
-    "Username and password" \
-    "Token (oc login --token)" \
-    "Create a cluster-admin user with rosa (automatic)" \
-    "Use my current oc session"
-  case "$CHOSEN_INDEX" in
-    1)
-      api="$(ask "API URL" "$api")"
-      u="$(ask "Username")"
-      p="$(ask_secret "Password (input is hidden)")"
-      echo "  Password received: $(mask_full "$p")"
-      oc login "$api" -u "$u" -p "$p" >/dev/null 2>&1 || die "oc login failed."
-      ;;
-    2)
-      api="$(ask "API URL" "$api")"
-      t="$(ask_secret "Token (input is hidden)")"
-      echo "  Token received: $(mask_secret "$t")"
-      oc login "$api" --token="$t" >/dev/null 2>&1 || die "oc login failed."
-      ;;
-    3)
-      echo "Creating a cluster-admin user (this can take a few minutes to become usable)..."
-      out="$(rosa create admin -c "$name" -y 2>&1)" || { echo "$out"; die "rosa create admin failed (does an admin already exist?)."; }
-      u="cluster-admin"
-      p="$(echo "$out" | sed -nE 's/.*--password[ =]([^ ]+).*/\1/p' | head -1)"
-      [ -n "$p" ] || { echo "$out"; die "Could not read the generated password."; }
-      local n=0
-      while [ "$n" -lt 40 ]; do
-        if oc login "$api" -u "$u" -p "$p" >/dev/null 2>&1; then break; fi
-        n=$((n+1)); echo "  waiting for cluster-admin to become active ($n/40)..."; sleep 15
-      done
-      [ "$n" -lt 40 ] || die "cluster-admin login never became active."
-      echo "  cluster-admin password (save it): $(mask_secret "$p")  -- run 'rosa create admin' output again if lost."
-      ;;
-    4)
-      oc whoami >/dev/null 2>&1 || die "No active oc session."
-      ;;
-  esac
+  local name="$1" api="$2" u p t out host cur_srv cur_host n ok
+
+  # 1) Already logged in to this very cluster (for example from an earlier run or the console)?
+  host="${api#*://}"; host="${host%%:*}"
+  if oc whoami >/dev/null 2>&1; then
+    cur_srv="$(oc whoami --show-server 2>/dev/null)"
+    cur_host="${cur_srv#*://}"; cur_host="${cur_host%%:*}"
+    if [ "$cur_host" = "$host" ]; then
+      echo ""
+      echo "You are already logged in to '$name' as '$(oc whoami)'."
+      MENU_DEFAULT=1 choose_from_menu "Use this existing login?" \
+        "Yes, use it (recommended)" \
+        "No, log in another way"
+      if [ "$CHOSEN_INDEX" = "1" ]; then
+        echo "Logged in as $(oc whoami) @ $(oc whoami --show-server 2>/dev/null)"
+        return 0
+      fi
+    fi
+  fi
+
+  # 2) Otherwise pick a way to log in. A failed attempt comes back here instead of ending the run.
+  while true; do
+    choose_from_menu "How do you want to log in to the cluster?" \
+      "Username and password (for example the cluster-admin you already have)" \
+      "Token (oc login --token)" \
+      "Create a new cluster-admin user with rosa (automatic)" \
+      "Use my current oc session"
+    case "$CHOSEN_INDEX" in
+      1)
+        api="$(ask "API URL" "$api")"
+        u="$(ask "Username" "cluster-admin")"
+        p="$(ask_secret "Password (input is hidden)")"
+        echo "  Password received: $(mask_full "$p")"
+        if out="$(oc login "$api" -u "$u" -p "$p" 2>&1)"; then break; fi
+        echo "oc login failed:"; echo "$out" | sed 's/^/  /'
+        echo "Check the user name and password and try again, or choose another way."
+        ;;
+      2)
+        api="$(ask "API URL" "$api")"
+        t="$(ask_secret "Token (input is hidden)")"
+        echo "  Token received: $(mask_secret "$t")"
+        if out="$(oc login "$api" --token="$t" 2>&1)"; then break; fi
+        echo "oc login failed:"; echo "$out" | sed 's/^/  /'
+        echo "Check the token and try again, or choose another way."
+        ;;
+      3)
+        echo "Creating a cluster-admin user (this can take a few minutes to become usable)..."
+        if out="$(rosa create admin -c "$name" -y 2>&1)"; then
+          u="cluster-admin"
+          p="$(echo "$out" | sed -nE 's/.*--password[ =]([^ ]+).*/\1/p' | head -1)"
+          if [ -z "$p" ]; then
+            echo "$out"; echo "Could not read the generated password. Choose another way."
+            continue
+          fi
+          n=0; ok="no"
+          while [ "$n" -lt 40 ]; do
+            if oc login "$api" -u "$u" -p "$p" >/dev/null 2>&1; then ok="yes"; break; fi
+            n=$((n+1)); echo "  waiting for cluster-admin to become active ($n/40)..."; sleep 15
+          done
+          if [ "$ok" = "yes" ]; then
+            echo "  cluster-admin password (save it, it cannot be shown again): $(mask_secret "$p")"
+            break
+          fi
+          echo "The new cluster-admin never became active. Choose another way."
+        elif echo "$out" | grep -qi "already has"; then
+          echo ""
+          echo "A cluster-admin user already exists on '$name'. ROSA cannot show its password again,"
+          echo "so a new one cannot be created next to it."
+          choose_from_menu "What would you like to do?" \
+            "Log in with the existing cluster-admin password" \
+            "Delete that user and create a new one (new password)" \
+            "Back to the login options"
+          case "$CHOSEN_INDEX" in
+            1)
+              p="$(ask_secret "Password for cluster-admin (input is hidden)")"
+              echo "  Password received: $(mask_full "$p")"
+              if out="$(oc login "$api" -u cluster-admin -p "$p" 2>&1)"; then break; fi
+              echo "oc login failed:"; echo "$out" | sed 's/^/  /'
+              ;;
+            2)
+              echo "Deleting the existing cluster-admin and creating a new one..."
+              rosa delete admin -c "$name" -y >/dev/null 2>&1 || echo "  (rosa delete admin reported a problem)"
+              sleep 5
+              if out="$(rosa create admin -c "$name" -y 2>&1)"; then
+                u="cluster-admin"
+                p="$(echo "$out" | sed -nE 's/.*--password[ =]([^ ]+).*/\1/p' | head -1)"
+                n=0; ok="no"
+                while [ -n "$p" ] && [ "$n" -lt 40 ]; do
+                  if oc login "$api" -u "$u" -p "$p" >/dev/null 2>&1; then ok="yes"; break; fi
+                  n=$((n+1)); echo "  waiting for cluster-admin to become active ($n/40)..."; sleep 15
+                done
+                if [ "$ok" = "yes" ]; then
+                  echo "  new cluster-admin password (save it, it cannot be shown again): $(mask_secret "$p")"
+                  break
+                fi
+                echo "The new cluster-admin never became active."
+              else
+                echo "$out" | sed 's/^/  /'
+              fi
+              ;;
+          esac
+        else
+          echo "$out" | sed 's/^/  /'
+          echo "rosa create admin failed. Choose another way."
+        fi
+        ;;
+      4)
+        if oc whoami >/dev/null 2>&1; then break; fi
+        echo "There is no active oc session. Log in first (oc login ...) or choose another way."
+        ;;
+    esac
+  done
   echo "Logged in as $(oc whoami) @ $(oc whoami --show-server 2>/dev/null)"
 }
 
@@ -2846,6 +3168,7 @@ if [ "$INSTALL_PLUGIN" = "yes" ]; then
   fi
 fi
 
+save_config final
 banner "Summary"
 echo "Platform:           $PLATFORM_LABEL$([ "$PLATFORM" = "docker" ] && echo " (kind: $KIND_NAME)")"
 if [ "$PLATFORM" = "crc" ]; then
@@ -2875,5 +3198,6 @@ if [ "$OPERATOR" != "pgd4k" ]; then
   echo "Plugin:             $PLUGIN_SUMMARY"
 fi
 [ -n "${EC2_SG_NEW_ID:-}" ] && echo "Security group:     $EC2_SG_NEW_ID ($EC2_SG_NEW_NAME) -- new, reusable for future clusters"
+[ -n "${SAVED_CONFIG_PATH:-}" ] && echo "Saved config:       $SAVED_CONFIG_PATH   (re-create with: cnpgd-forge --config $SAVED_CONFIG_PATH)"
 echo "Generated files:    ${CLUSTER_MANIFEST:-}"
 [ -n "${FINAL_MANIFEST:-}" ] && echo "                    $FINAL_MANIFEST"
