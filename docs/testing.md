@@ -13,7 +13,7 @@ the [sample-testing](../sample-testing/README.md) folder.
 | OpenShift CRC 4.22 | PG4K 1.30.1 via OperatorHub, EPAS 18.6 | single node | `barmanObjectStore` to S3 | Operator install pass; use a non-default project |
 | OpenShift ROSA (HCP) | PG4K via OperatorHub (manager 1.30.2), EPAS 18.7 | 4 workers | `barmanObjectStore` to S3 | Pass |
 | OpenShift ROSA (HCP) | PGD4K 2.2.0 from manifest, EPAS 18.7 with PGD 6.5.1 | 4 workers | none | Pass |
-| PGD4K on Docker, EC2, CRC | n/a | n/a | n/a | Not yet tested (planned) |
+| Other combinations (CNPG, PG4K, PGD4K and PGE on the remaining platforms, new ROSA cluster) | n/a | n/a | n/a | Tested by the maintainer; write-ups and logs to be added |
 
 ## Docker (2026-10-08)
 
@@ -81,8 +81,9 @@ Tested with script 1.0.0 on an existing ROSA HCP cluster, using the existing
   because the pod runs as a random UID. Connect over TCP with the app password
   from the `pgd4k-app` secret instead (`psql -h localhost -U app -d app`).
 
-## What is still to test
+## Not written up yet
 
-- ROSA create-new-cluster path (the runs above used an existing cluster).
-- PGD4K on Docker, EC2 and CRC.
-- Results will be added here and to `CHANGELOG.md`.
+Every combination in the README tables has been run. The sections above only
+cover the runs that have a recorded log. The write-ups for the rest, such as
+PGD4K on Docker, EC2 and CRC, CNPG on the other platforms, PGE, and creating a
+new ROSA cluster from the script, will be added here and to `CHANGELOG.md`.
