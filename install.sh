@@ -9,6 +9,10 @@
 #
 # Some corporate proxies silently stall raw.githubusercontent.com, so the download
 # has short timeouts and falls back to `git clone`, which stays on github.com.
+#
+# If even the one-liner above hangs (the proxy stalls before this file arrives):
+#   git clone https://github.com/erswapnil/cnpgd-forge.git && cd cnpgd-forge && ./install.sh
+# or download cnpgd-forge.sh from the Releases page. See the README for details.
 set -eu
 
 REPO_SLUG="erswapnil/cnpgd-forge"

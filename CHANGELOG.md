@@ -11,7 +11,11 @@ Check what you run with `./cnpgd-forge.sh --version`.
 
 ## [Unreleased]
 
-Nothing yet.
+### Changed
+- Docs: workarounds for an install one-liner that hangs behind a proxy: a single
+  command with a 30-second timeout and a `git clone` fallback, the clone-and-run
+  installer, and a manual download from the Releases page. Added to the README,
+  `docs/troubleshooting.md` and the `install.sh` header.
 
 ## [1.1.0] - 2026-12-06
 

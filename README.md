@@ -48,13 +48,34 @@ If `~/.local/bin` is not on your PATH, the installer prints the line to add. To 
 curl -sSfL https://github.com/erswapnil/cnpgd-forge/raw/main/install.sh | CNPGD_FORGE_REF=v1.0.0 sh
 ```
 
-Some corporate proxies silently stall downloads from `raw.githubusercontent.com`. If the command above hangs, the installer falls back to `git clone` by itself, and you can also just clone the repository and run the script from there:
+### If the install command hangs
+
+Some corporate proxies silently stall downloads from `raw.githubusercontent.com`, which is where the one-liner above is redirected. The command then just sits there. Press Ctrl+C and use one of these instead.
+
+This single command gives up after 30 seconds and switches to `git clone`, which only uses github.com. It installs the script either way:
+
+```
+t=$(mktemp) && { curl --connect-timeout 10 --max-time 30 -sSfL -o "$t" https://github.com/erswapnil/cnpgd-forge/raw/main/install.sh && sh "$t"; } || { git clone --depth 1 https://github.com/erswapnil/cnpgd-forge.git && sh cnpgd-forge/install.sh; }
+```
+
+Or do the same in two steps. The installer needs no download at all when it runs from a clone:
 
 ```
 git clone https://github.com/erswapnil/cnpgd-forge.git
 cd cnpgd-forge
-./cnpgd-forge.sh --version
+./install.sh
+cnpgd-forge --version
 ```
+
+If `git clone` is blocked too, open the [Releases page](https://github.com/erswapnil/cnpgd-forge/releases) in your browser and download `cnpgd-forge.sh` from the latest release, together with its `.sha256` file if you want to check it. Then:
+
+```
+chmod +x cnpgd-forge.sh
+mkdir -p ~/.local/bin && mv cnpgd-forge.sh ~/.local/bin/cnpgd-forge
+cnpgd-forge --version
+```
+
+Once the script is installed, `--update` also falls back to `git clone` when the direct download stalls.
 
 Each release also has the script and a SHA-256 file attached on the Releases page, if you want to check what you downloaded.
 

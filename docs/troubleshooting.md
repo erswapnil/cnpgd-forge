@@ -1,5 +1,27 @@
 # Troubleshooting
 
+## The install one-liner hangs
+
+`curl -sSfL https://github.com/erswapnil/cnpgd-forge/raw/main/install.sh | sh` is
+redirected to `raw.githubusercontent.com`, which some corporate proxies stall
+without any error. Press Ctrl+C. This command times out after 30 seconds and
+falls back to `git clone` (github.com only):
+
+```sh
+t=$(mktemp) && { curl --connect-timeout 10 --max-time 30 -sSfL -o "$t" https://github.com/erswapnil/cnpgd-forge/raw/main/install.sh && sh "$t"; } || { git clone --depth 1 https://github.com/erswapnil/cnpgd-forge.git && sh cnpgd-forge/install.sh; }
+```
+
+Or clone it and run the installer from the clone, which needs no download:
+
+```sh
+git clone https://github.com/erswapnil/cnpgd-forge.git && cd cnpgd-forge && ./install.sh
+```
+
+If git is blocked as well, download `cnpgd-forge.sh` from the
+[Releases page](https://github.com/erswapnil/cnpgd-forge/releases) in a browser,
+then `chmod +x cnpgd-forge.sh && mkdir -p ~/.local/bin && mv cnpgd-forge.sh ~/.local/bin/cnpgd-forge`.
+If your proxy needs credentials, export `https_proxy` before running any of these.
+
 ## `kubectl cnp` is missing after the run (download blocked or timed out)
 
 The cluster is fine; only the helper command is missing. The installer uses
