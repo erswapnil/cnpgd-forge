@@ -8,11 +8,31 @@ I wrote it because setting these up by hand means copying the same long list of 
 
 This is a personal helper script. It is not an official EDB product and it is not supported by EDB. Please use it on test and demo environments, not on anything that matters.
 
+## What it supports
+
+The script can install three operators on four platforms, and run three Postgres flavors in the clusters. The tables show what I have actually run, because "supported" and "tested" are not the same thing.
+
+| Platform | PG4K | CNPG | PGD4K |
+| :-- | :-- | :-- | :-- |
+| Docker (kind) | Supported | Tested | Supported |
+| EC2 (kubeadm on RHEL) | Tested | Supported | Supported |
+| OpenShift CRC | Tested | Supported | Supported |
+| OpenShift ROSA (existing cluster) | Tested | Supported | Tested |
+| OpenShift ROSA (create a new cluster) | Supported | Supported | Supported |
+
+| Database | Status |
+| :-- | :-- |
+| EDB Postgres® Advanced Server (EPAS) | Tested, 18.6 and 18.7, with PG4K and with PGD4K (PGD 6.5.1) |
+| PostgreSQL (community) | Tested with CNPG on Docker |
+| EDB Postgres® Extended Server (PGE) | Supported, not tested yet |
+
+"Supported" means the flow is implemented and appears in the menus, but I have not run it end to end. Please treat those combinations as untested until they move to the other column.
+
 ## What has been tested
 
 I have run the Docker, EC2, OpenShift CRC and ROSA flows end to end. Docker was tested with CNPG on three worker nodes, EC2 with PG4K on three worker nodes with backups to S3, and CRC with PG4K installed through OperatorHub. On ROSA I tested PG4K with S3 backups and a three-node PGD4K group, both on an existing cluster. The details are in [docs/testing.md](docs/testing.md), and what the output looks like is in [docs/sample-results.md](docs/sample-results.md). The full session logs of each run, with tokens, account details, IPs and bucket names replaced by placeholders, are in the [sample-testing](sample-testing/README.md) folder, so you can see every question the script asks before you run it.
 
-Two gaps remain. Creating a brand new ROSA cluster from the script has not been run yet, only the existing-cluster path. PGD4K has only been tested on ROSA, not yet on Docker, EC2 or CRC. I would rather say that plainly than have anyone find out halfway through a setup.
+The platform itself has to be in place before you run the script, which only installs the operator and the database on top of it. Docker must be running, OpenShift Local must be started, and for ROSA you need a cluster you can log in to, or an AWS account with ROSA quota if you want the script to create one. EC2 only needs AWS credentials, because the script builds the nodes itself. The combinations marked "Supported" in the tables above have not been run end to end yet, so please expect to hit rough edges there.
 
 ## Installing it
 
