@@ -24,15 +24,121 @@
 # skopeo, jq. Per platform: kind+docker | aws+ssh | crc+oc | rosa+oc+aws.
 # Missing tools are installed through Homebrew when it is available.
 #
-# NOTE: Docker, EC2 and CRC flows are validated. The ROSA flow (and the
-# "create new ROSA cluster" path in particular) is still being validated against
-# a live ROSA account; results will be recorded in CHANGELOG.md.
+# Test results for every platform are in docs/testing.md. Update the script
+# itself with: cnpgd-forge --update (or --check-update to only look).
 # ============================================================================
 
 set -u -o pipefail
 
-CNPGD_FORGE_VERSION="1.0.0"
-CNPGD_FORGE_RELEASED="2026-12-05"
+CNPGD_FORGE_VERSION="1.1.0"
+CNPGD_FORGE_RELEASED="2026-12-06"
+FORGE_REPO="erswapnil/cnpgd-forge"
+
+# ---------------------------------------------------------------------------
+# Self-update (only runs with --update / --check-update; never automatic)
+# ---------------------------------------------------------------------------
+
+# forge_ver_gt A B: success when version A is newer than version B (x.y.z).
+forge_ver_gt() {
+  local IFS=. i x y
+  local -a A B
+  A=($1); B=($2)
+  for i in 0 1 2; do
+    x="${A[$i]:-0}"; y="${B[$i]:-0}"
+    x="${x%%[!0-9]*}"; y="${y%%[!0-9]*}"
+    x="${x:-0}"; y="${y:-0}"
+    if [ "$x" -gt "$y" ]; then return 0; fi
+    if [ "$x" -lt "$y" ]; then return 1; fi
+  done
+  return 1
+}
+
+# Prints the tag of the latest GitHub release (for example v1.1.0).
+forge_latest_tag() {
+  local json tag
+  json="$(curl -fsSL --connect-timeout 10 --max-time 20 \
+          "https://api.github.com/repos/$FORGE_REPO/releases/latest" 2>/dev/null)" || return 1
+  tag="$(printf '%s\n' "$json" | sed -nE 's/.*"tag_name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p' | head -1)"
+  [ -n "$tag" ] || return 1
+  printf '%s' "$tag"
+}
+
+# forge_fetch_ref REF DEST: download cnpgd-forge.sh at a tag, falling back to git clone
+# because some corporate proxies stall raw.githubusercontent.com.
+forge_fetch_ref() {
+  local ref="$1" dest="$2" tmp
+  if curl -fsSL --connect-timeout 10 --max-time 60 -o "$dest" \
+       "https://raw.githubusercontent.com/$FORGE_REPO/$ref/cnpgd-forge.sh" 2>/dev/null; then
+    return 0
+  fi
+  command -v git >/dev/null 2>&1 || return 1
+  tmp="$(mktemp -d)" || return 1
+  if git clone --depth 1 --quiet --branch "$ref" "https://github.com/$FORGE_REPO.git" "$tmp/r" 2>/dev/null \
+     && cp "$tmp/r/cnpgd-forge.sh" "$dest"; then
+    rm -rf "$tmp"; return 0
+  fi
+  rm -rf "$tmp"; return 1
+}
+
+# forge_self_update check|apply
+forge_self_update() {
+  local mode="$1" tag latest self new notes answer
+  echo "cnpgd-forge $CNPGD_FORGE_VERSION: checking GitHub for the latest release..."
+  if ! tag="$(forge_latest_tag)"; then
+    echo "Could not reach GitHub to look up the latest release (network, proxy or rate limit)."
+    echo "You can still update by hand:"
+    echo "  curl -sSfL https://github.com/$FORGE_REPO/raw/main/install.sh | sh"
+    return 1
+  fi
+  latest="${tag#v}"
+  if ! forge_ver_gt "$latest" "$CNPGD_FORGE_VERSION"; then
+    echo "You are up to date (latest release is $latest)."
+    return 0
+  fi
+  echo "A newer release is available: $latest (you have $CNPGD_FORGE_VERSION)."
+  notes="$(curl -fsSL --connect-timeout 10 --max-time 20 \
+           "https://raw.githubusercontent.com/$FORGE_REPO/$tag/CHANGELOG.md" 2>/dev/null \
+           | awk -v v="$latest" '$0 ~ "^## \\["v"\\]" {f=1; next} /^## \[/ {f=0} f' \
+           | sed '/./,$!d')" || notes=""
+  if [ -n "$notes" ]; then
+    echo ""
+    echo "What is new in $latest:"
+    printf '%s\n' "$notes" | sed 's/^/  /'
+  fi
+  echo ""
+  echo "Full history: https://github.com/$FORGE_REPO/blob/main/CHANGELOG.md"
+  [ "$mode" = "apply" ] || { echo "Run 'cnpgd-forge --update' to install it."; return 0; }
+
+  self="$0"
+  case "$self" in */*) ;; *) self="$(command -v "$self" 2>/dev/null || echo "$self")" ;; esac
+  if [ ! -f "$self" ] || [ ! -w "$(dirname "$self")" ]; then
+    echo "Cannot replace $self (not a file, or the folder is not writable)."
+    echo "Reinstall instead: curl -sSfL https://github.com/$FORGE_REPO/raw/main/install.sh | sh"
+    return 1
+  fi
+  printf 'Replace %s with version %s? [y/N]: ' "$self" "$latest"
+  read -r answer || answer=""
+  case "$answer" in y|Y|yes|YES) ;; *) echo "Not updated."; return 0 ;; esac
+
+  new="$(mktemp)" || return 1
+  if ! forge_fetch_ref "$tag" "$new"; then
+    rm -f "$new"; echo "Download failed; nothing was changed."; return 1
+  fi
+  if ! bash -n "$new" 2>/dev/null \
+     || ! grep -q "^CNPGD_FORGE_VERSION=\"$latest\"" "$new"; then
+    rm -f "$new"; echo "The downloaded file did not look like release $latest; nothing was changed."; return 1
+  fi
+  chmod +x "$new"
+  if cp "$new" "$self.new" && mv "$self.new" "$self"; then
+    rm -f "$new"
+    echo "Updated to $latest."
+    "$self" --version
+    return 0
+  fi
+  rm -f "$new" "$self.new"
+  echo "Could not write $self; nothing was changed."
+  return 1
+}
 
 # ---------------------------------------------------------------------------
 # Official product names
@@ -78,6 +184,14 @@ while [ $# -gt 0 ]; do
       DRY_RUN="yes"
       shift
       ;;
+    --update|--self-update)
+      forge_self_update apply
+      exit $?
+      ;;
+    --check-update)
+      forge_self_update check
+      exit $?
+      ;;
     -v|--version|version)
       echo "cnpgd-forge version $CNPGD_FORGE_VERSION (released $CNPGD_FORGE_RELEASED)"
       if command -v shasum >/dev/null 2>&1; then
@@ -88,7 +202,9 @@ while [ $# -gt 0 ]; do
       exit 0
       ;;
     -h|--help)
-      echo "Usage: $0 [--operator-namespace <namespace>] [--dry-run] [--config <file>] [--no-save-config] [--version]"
+      echo "Usage: $0 [--operator-namespace <namespace>] [--dry-run] [--config <file>] [--no-save-config] [--version] [--check-update] [--update]"
+      echo "  --check-update        Look up the latest GitHub release and show what is new (changes nothing)."
+      echo "  --update              Same, then asks before replacing this script with the latest release."
       echo "  --config <file>       Re-create a setup from a saved configuration file (<cluster>-<platform>.cnpgd,"
       echo "                        written next to where you run this after every setup). Secrets are never"
       echo "                        saved, so you are asked for the token and credentials again, and whether to"

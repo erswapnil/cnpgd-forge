@@ -2,9 +2,9 @@
 
 CNP + CNPG + PGD, forged into one script.
 
-This is an interactive installer that sets up Postgres on Kubernetes for testing, demos and reproducing support issues. It covers three products: EDB Postgres® AI for CloudNativePG™ Cluster (PG4K, also called CNP), CloudNativePG™ (CNPG), and EDB Postgres® AI for CloudNativePG™ Global Cluster (PGD4K). It can install them on Docker, on EC2, on OpenShift CRC and on OpenShift ROSA.
+This is an interactive installer that sets up Postgres on Kubernetes for testing, demos and reproducing support issues. It covers three products: EDB Postgres® AI for CloudNativePG™ Cluster (PG4K, also called CNP), CloudNativePG™ (CNPG), and EDB Postgres® AI for CloudNativePG™ Global Cluster (PGD4K). It can install them on Docker, on EC2, on OpenShift CRC and on OpenShift ROSA. You choose the platform, any version of the operator, and any flavor of database (EPAS, community Postgres or PGE) in any supported version, and the script does the rest.
 
-I wrote it because setting these up by hand means copying the same long list of `kubectl`, `oc`, `aws` and `kind` commands every time, checking whether an image tag exists, creating EC2 instances, and hoping nothing was missed. The script asks the questions, runs the commands, and lets you review everything before anything is created. The current version is 1.0.0, and the changes are listed in [CHANGELOG.md](CHANGELOG.md).
+I wrote it because setting these up by hand means copying the same long list of `kubectl`, `oc`, `aws` and `kind` commands every time, checking whether an image tag exists, creating EC2 instances, and hoping nothing was missed. The script asks the questions, runs the commands, and lets you review everything before anything is created. The current version is 1.1.0, and the changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 This is a personal helper script. It is not an official EDB product and it is not supported by EDB. Please use it on test and demo environments, not on anything that matters.
 
@@ -58,6 +58,17 @@ cd cnpgd-forge
 
 Each release also has the script and a SHA-256 file attached on the Releases page, if you want to check what you downloaded.
 
+## Upgrading
+
+The script never updates itself in the background. When you want to know whether there is a newer release, run `cnpgd-forge --check-update`. It looks up the latest GitHub release and prints what is new, and it changes nothing. To install it, run `cnpgd-forge --update`. That shows the same notes, asks before replacing the script, downloads the release, checks that it really is that version, and only then swaps it in. Your saved `.cnpgd` files are not touched.
+
+```
+cnpgd-forge --check-update
+cnpgd-forge --update
+```
+
+If `--update` cannot reach GitHub, or the script sits in a folder you cannot write to, it tells you and prints the installer command instead. Running the installer again also upgrades, and `CNPGD_FORGE_REF=v1.1.0` pins a specific version.
+
 ## What you need before you start
 
 Everyone needs an EDB Repos 2.0 token. It can be a company token, which normally has access to every EDB repository, or an individual token, whose access depends on your own subscription. You can get yours from your profile page at https://www.enterprisedb.com/accounts/profile. You also need `kubectl`, `skopeo`, `jq`, `curl` and `python3`, and network access to `docker.enterprisedb.com` and `github.com`. If you have Homebrew, the script will install missing command-line tools for you. Administrator rights are not needed: if `sudo` is blocked on your machine, the `kubectl cnp` plugin goes into `~/.local/bin` instead.
@@ -77,6 +88,8 @@ cnpgd-forge --dry-run
 cnpgd-forge --config my-cluster-ec2.cnpgd
 cnpgd-forge --operator-namespace my-operators
 cnpgd-forge --version
+cnpgd-forge --check-update
+cnpgd-forge --update
 cnpgd-forge --help
 ```
 

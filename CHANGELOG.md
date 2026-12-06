@@ -13,6 +13,22 @@ Check what you run with `./cnpgd-forge.sh --version`.
 
 Nothing yet.
 
+## [1.1.0] - 2026-12-06
+
+### Added
+- **Self-update.** `--check-update` looks up the latest GitHub release and shows its
+  changelog notes without changing anything. `--update` shows the same, asks for
+  confirmation, downloads the release (falling back to `git clone` behind proxies that
+  stall `raw.githubusercontent.com`), checks that it parses and carries the expected
+  version, and only then replaces the script. Nothing runs automatically.
+- MIT license.
+- README: a "What it supports" section with the platforms, operators and database
+  flavors, an "Upgrading" section, and an opening line about choosing the platform,
+  operator version and database flavor and version.
+
+### Changed
+- Overview deck: ROSA is marked Tested on its slide.
+
 ## [1.0.0] - 2026-12-05
 
 First release.
