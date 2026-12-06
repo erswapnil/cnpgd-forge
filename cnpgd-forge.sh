@@ -202,7 +202,9 @@ while [ $# -gt 0 ]; do
       exit 0
       ;;
     -h|--help)
-      echo "Usage: $0 [--operator-namespace <namespace>] [--dry-run] [--config <file>] [--no-save-config] [--version] [--check-update] [--update]"
+      echo "Usage: $(basename "$0") [--operator-namespace <namespace>] [--dry-run] [--config <file>] [--no-save-config] [--version] [--check-update] [--update]"
+      echo "  -v, --version         Print the script version and its SHA-256."
+      echo "  -h, --help            Show this help."
       echo "  --check-update        Look up the latest GitHub release and show what is new (changes nothing)."
       echo "  --update              Same, then asks before replacing this script with the latest release."
       echo "  --config <file>       Re-create a setup from a saved configuration file (<cluster>-<platform>.cnpgd,"
